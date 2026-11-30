@@ -87,10 +87,14 @@ Run `nix fmt` after Nix, TypeScript, Markdown, or JSON changes. The formatter us
 
 Extensions run in the Pi process with user permissions. Skills can direct an agent to execute commands. Do not weaken the security notes in `README.md`.
 
+The `llm-wiki` extension requires `git` in `PATH`. The Home Manager selection must install or remove `git` with the extension.
+
 The `ai-tells` skill requires `ai-tells` in `PATH`. The Home Manager selection must install or remove the `ai-tells` package with the skill.
 
 The `osm` skill requires `osm` in `PATH`. The Home Manager selection must install or remove `osm-cli` with the skill.
 
 The `paperless` skill requires `paperless` in `PATH`. The Home Manager selection must install or remove `paperless-cli` with the skill.
+
+The `security-audit` skill requires `node` in `PATH`. The Home Manager selection must install or remove `nodejs` with the skill.
 
 The checks support `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`.

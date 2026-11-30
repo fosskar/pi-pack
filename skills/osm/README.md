@@ -65,8 +65,6 @@ Nearby output has this shape:
       "lat": 52.524,
       "lon": 13.371,
       "address": "Example Street 1, Berlin",
-      "osm_type": "node",
-      "osm_id": 123,
       "osm_url": "https://www.openstreetmap.org/node/123"
     }
   ],

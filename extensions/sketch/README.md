@@ -8,7 +8,7 @@ Draw an image in a browser and attach it to the next Pi message.
 /sketch
 ```
 
-The command requires interactive mode. It:
+The command requires interactive TUI mode (`ctx.mode === "tui"`). It:
 
 1. Starts a temporary HTTP server on a random `127.0.0.1` port.
 2. Opens `sketch.html` in the default browser.
@@ -36,9 +36,9 @@ The browser page provides the drawing controls and sends a Base64 PNG back to Pi
 
 ## Lifecycle and safety
 
-- The server listens only on `127.0.0.1`.
-- The server closes after submit, cancel, or ten minutes.
+- The server listens only on `127.0.0.1` without wildcard CORS headers and caps uploads at 20 MiB.
+- The server closes after submit, cancel, ten minutes, or session shutdown.
 - Escape or Ctrl+C cancels the active sketch dialog.
-- Session shutdown removes an unsent image from memory.
+- Session shutdown closes any active server and removes an unsent image from memory.
 - The extension does not write the image to disk.
-- Only one submitted sketch can wait for the next user message.
+- Only one submitted sketch can wait for the next user message; extension-injected messages are not intercepted.

@@ -23,6 +23,7 @@ export default async function (): Promise<void> {
       undefined,
       undefined,
       {
+        mode: "tui",
         hasUI: true,
         ui: { notify: (...args: unknown[]) => notifications.push(args) },
       },
@@ -32,6 +33,17 @@ export default async function (): Promise<void> {
       { type: "text", text: "copied 7 characters to clipboard." },
     ]);
     assert.deepEqual(notifications, [["copied 7 chars to clipboard", "info"]]);
+
+    terminalOutput = "";
+    await assert.rejects(
+      tool.execute("call-2", { text: "skip me" }, undefined, undefined, {
+        mode: "rpc",
+        hasUI: true,
+        ui: { notify: (...args: unknown[]) => notifications.push(args) },
+      }),
+      /interactive TUI mode/,
+    );
+    assert.equal(terminalOutput, "");
   } finally {
     process.stdout.write = write;
   }

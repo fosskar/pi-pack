@@ -116,6 +116,11 @@
                         config.home.packages;
                     message = "paperless-cli installation must follow paperless skill selection";
                   }
+                  {
+                    assertion =
+                      builtins.elem "security-audit" selectedSkills == builtins.elem pkgs.nodejs config.home.packages;
+                    message = "nodejs installation must follow security-audit skill selection";
+                  }
                 ];
               }
             )
@@ -171,6 +176,9 @@
         home-manager-no-paperless =
           (homeConfiguration pkgs extensions (builtins.filter (name: name != "paperless") skills))
           .activationPackage;
+        home-manager-no-security-audit =
+          (homeConfiguration pkgs extensions (builtins.filter (name: name != "security-audit") skills))
+          .activationPackage;
         extension-tests =
           pkgs.runCommand "pi-pack-extension-tests"
             {
@@ -199,19 +207,38 @@
               for extension in extensions/*/index.ts; do
                 extensions+=(--extension "$PWD/$extension")
               done
+              prompts=()
+              for prompt in prompts/*.md; do
+                prompts+=(--prompt-template "$PWD/$prompt")
+              done
+              skills=()
+              for skill in skills/*; do
+                if [ -f "$skill/SKILL.md" ]; then
+                  skills+=(--skill "$PWD/$skill")
+                fi
+              done
+              themes=()
+              for theme in themes/*.json; do
+                themes+=(--theme "$PWD/$theme")
+              done
 
-              printf '%s\n' '{"type":"get_commands","id":"smoke"}' |
-                HOME="$TMPDIR/home" PI_CODING_AGENT_DIR="$TMPDIR/agent" \
-                  pi --offline --mode rpc --no-session --no-approve \
-                    --no-extensions "''${extensions[@]}" --no-skills \
-                    --no-prompt-templates --no-themes \
-                    --theme "$PWD/themes/grey-amber.json" \
-                    --theme "$PWD/themes/grey-teal.json" \
-                    --theme "$PWD/themes/pi-jade.json" \
-                    --theme "$PWD/themes/pi-pi.json" --use-theme grey-teal \
-                    --no-context-files > "$TMPDIR/pi-rpc.jsonl"
+              for theme in themes/*.json; do
+                theme_name=$(basename "$theme" .json)
+                printf '%s\n' '{"type":"get_commands","id":"smoke"}' |
+                  HOME="$TMPDIR/home" PI_CODING_AGENT_DIR="$TMPDIR/agent" \
+                    pi --offline --mode rpc --no-session --no-approve \
+                      --no-extensions "''${extensions[@]}" \
+                      --no-skills "''${skills[@]}" \
+                      --no-prompt-templates "''${prompts[@]}" \
+                      --no-themes "''${themes[@]}" --use-theme "$theme_name" \
+                      --no-context-files > "$TMPDIR/pi-rpc.jsonl" 2> "$TMPDIR/pi-rpc.err"
 
-              grep -q '"id":"smoke".*"success":true' "$TMPDIR/pi-rpc.jsonl"
+                grep -q '"id":"smoke".*"success":true' "$TMPDIR/pi-rpc.jsonl"
+                if grep -Eqi '(error|failed|invalid|collision|warning:.*(theme|extension|skill|prompt))' "$TMPDIR/pi-rpc.err"; then
+                  cat "$TMPDIR/pi-rpc.err" >&2
+                  exit 1
+                fi
+              done
               touch $out
             '';
         formatting = treefmtEval.${pkgs.stdenv.hostPlatform.system}.config.build.check self;

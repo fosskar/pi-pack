@@ -14,14 +14,32 @@
  */
 
 import { Type } from "typebox";
-import type { Api, Message, UserMessage, Model } from "@earendil-works/pi-ai";
+import {
+  uuidv7,
+  type Api,
+  type Message,
+  type Model,
+  type Usage,
+  type UserMessage,
+} from "@earendil-works/pi-ai";
 import type {
   ExtensionAPI,
   ExtensionContext,
   SessionEntry,
 } from "@earendil-works/pi-coding-agent";
-import { BorderedLoader, convertToLlm } from "@earendil-works/pi-coding-agent";
-import { Text, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
+import {
+  BorderedLoader,
+  convertToLlm,
+  DEFAULT_MAX_BYTES,
+  DEFAULT_MAX_LINES,
+  truncateHead,
+} from "@earendil-works/pi-coding-agent";
+import {
+  Text,
+  matchesKey,
+  truncateToWidth,
+  visibleWidth,
+} from "@earendil-works/pi-tui";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 
@@ -157,23 +175,41 @@ function findModel(
   models: AvailableModel[],
   query: string,
 ): AvailableModel | undefined {
-  return models.find(
-    (m) =>
-      m.modelId === query ||
-      m.modelId.includes(query) ||
-      m.name.toLowerCase().includes(query.toLowerCase()),
+  const lower = query.toLowerCase();
+  return (
+    models.find(
+      (m) => m.modelId === query || `${m.provider}/${m.modelId}` === query,
+    ) ??
+    models.find(
+      (m) =>
+        `${m.provider}/${m.modelId}`.toLowerCase().includes(lower) ||
+        m.modelId.toLowerCase().includes(lower) ||
+        m.name.toLowerCase().includes(lower),
+    )
   );
 }
 
 /** Recent conversation, capped so a long session can't blow the second model's window. */
 function buildConversationContext(ctx: ExtensionContext): string {
-  const branch = ctx.sessionManager.getBranch();
-  const messages = branch
-    .filter(
-      (entry): entry is SessionEntry & { type: "message" } =>
-        entry.type === "message",
-    )
-    .map((entry) => entry.message);
+  const entries =
+    ctx.sessionManager.buildContextEntries?.() ??
+    ctx.sessionManager.getBranch();
+  const messages = entries.flatMap((entry) => {
+    if (entry.type === "message") {
+      return [entry.message];
+    }
+    if (entry.type === "compaction") {
+      return [
+        {
+          role: "compactionSummary" as const,
+          summary: entry.summary,
+          tokensBefore: entry.tokensBefore,
+          timestamp: new Date(entry.timestamp).getTime(),
+        },
+      ];
+    }
+    return [];
+  });
 
   if (messages.length === 0) return "";
 
@@ -195,7 +231,8 @@ async function buildFullPrompt(
   includeContext: boolean,
 ): Promise<string> {
   let fileContext = "";
-  for (const file of files) {
+  for (const rawFile of files) {
+    const file = rawFile.replace(/^@/, "");
     try {
       const fullPath = path.resolve(ctx.cwd, file);
       const content = await readFile(fullPath, "utf-8");
@@ -219,13 +256,18 @@ async function buildFullPrompt(
   return fullPrompt;
 }
 
+interface QueryResult {
+  text: string;
+  usage?: Usage;
+}
+
 /** One query. Throws on failure — callers surface the message. */
 async function queryModel(
   ctx: ExtensionContext,
   model: AvailableModel,
   fullPrompt: string,
   signal?: AbortSignal,
-): Promise<string | null> {
+): Promise<QueryResult | null> {
   const userMessage: UserMessage = {
     role: "user",
     content: [{ type: "text", text: fullPrompt }],
@@ -235,15 +277,24 @@ async function queryModel(
   const response = await ctx.modelRegistry.complete(
     model.model,
     { systemPrompt: SYSTEM_PROMPT, messages: [userMessage] },
-    { signal },
+    {
+      signal,
+      cacheRetention: "none",
+      sessionId: uuidv7(),
+    },
   );
 
   if (response.stopReason === "aborted") return null;
+  if (response.stopReason === "error") {
+    throw new Error(response.errorMessage || "model request failed");
+  }
 
-  return response.content
+  const text = response.content
     .filter((c): c is { type: "text"; text: string } => c.type === "text")
     .map((c) => c.text)
     .join("\n");
+
+  return { text, usage: response.usage };
 }
 
 export default function (pi: ExtensionAPI) {
@@ -254,7 +305,9 @@ export default function (pi: ExtensionAPI) {
       "Ask a different AI model for a second opinion, critique, or adversarial review. " +
       "Use when the user wants another model's view, when a skill needs a cross-model " +
       "critic (e.g. review-pong), or to challenge a conclusion with a fresh prior. " +
-      "Runs non-interactively and returns the other model's answer as text.",
+      "Runs non-interactively and returns the other model's answer as text (truncated at 50KB / 2000 lines).",
+    promptSnippet:
+      "Ask another configured AI model for a second opinion or critique",
     parameters: Type.Object({
       prompt: Type.String({
         description:
@@ -263,7 +316,7 @@ export default function (pi: ExtensionAPI) {
       model: Type.Optional(
         Type.String({
           description:
-            "Substring matching the desired model id or name. Omit to use the first available model that differs from the current one.",
+            "Substring matching the desired model id, provider/id, or name. Omit to use the first available model that differs from the current one.",
         }),
       ),
       files: Type.Optional(
@@ -293,31 +346,21 @@ export default function (pi: ExtensionAPI) {
 
       const availableModels = getAvailableModels(ctx);
       if (availableModels.length === 0) {
-        return {
-          content: [
-            {
-              type: "text",
-              text: "error: no alternative models available (check API keys). A second opinion from the same model is pointless.",
-            },
-          ],
-          details: {},
-        };
+        throw new Error(
+          "no alternative models available (check API keys). A second opinion from the same model is pointless.",
+        );
       }
 
       const model = modelQuery
         ? findModel(availableModels, modelQuery)
         : availableModels[0];
       if (!model) {
-        const names = availableModels.map((m) => m.modelId).join(", ");
-        return {
-          content: [
-            {
-              type: "text",
-              text: `error: model "${modelQuery}" not available. Available: ${names}`,
-            },
-          ],
-          details: {},
-        };
+        const names = availableModels
+          .map((m) => `${m.provider}/${m.modelId}`)
+          .join(", ");
+        throw new Error(
+          `model "${modelQuery}" not available. Available: ${names}`,
+        );
       }
 
       const fullPrompt = await buildFullPrompt(
@@ -327,29 +370,42 @@ export default function (pi: ExtensionAPI) {
         includeContext,
       );
 
+      let result: QueryResult | null;
       try {
-        const result = await queryModel(ctx, model, fullPrompt, signal);
-        if (result === null) {
-          return {
-            content: [{ type: "text", text: "aborted" }],
-            details: {},
-          };
-        }
-        return {
-          content: [{ type: "text", text: `[${model.name}]\n\n${result}` }],
-          details: { model: model.modelId, modelName: model.name, files },
-        };
+        result = await queryModel(ctx, model, fullPrompt, signal);
       } catch (err) {
+        throw new Error(
+          `error querying ${model.name}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+
+      if (result === null) {
         return {
-          content: [
-            {
-              type: "text",
-              text: `error querying ${model.name}: ${err instanceof Error ? err.message : String(err)}`,
-            },
-          ],
+          content: [{ type: "text", text: "aborted" }],
           details: {},
         };
       }
+
+      const combined = `[${model.name}]\n\n${result.text}`;
+      const truncation = truncateHead(combined, {
+        maxBytes: DEFAULT_MAX_BYTES,
+        maxLines: DEFAULT_MAX_LINES,
+      });
+      const text = truncation.truncated
+        ? `${truncation.content}\n\n[Output truncated: ${truncation.outputLines} of ${truncation.totalLines} lines (${truncation.outputBytes} of ${truncation.totalBytes} bytes).]`
+        : truncation.content;
+
+      return {
+        content: [{ type: "text", text }],
+        details: {
+          model: model.modelId,
+          provider: model.provider,
+          modelName: model.name,
+          files,
+          truncated: truncation.truncated,
+        },
+        ...(result.usage ? { usage: result.usage } : {}),
+      };
     },
   });
 
@@ -358,8 +414,10 @@ export default function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       await ctx.waitForIdle();
 
-      if (!ctx.hasUI) {
-        ctx.ui.notify("oracle requires interactive mode", "error");
+      if (ctx.mode !== "tui") {
+        if (ctx.hasUI) {
+          ctx.ui.notify("oracle requires interactive mode", "error");
+        }
         return;
       }
 
@@ -439,7 +497,7 @@ export default function (pi: ExtensionAPI) {
 
   // custom renderer for oracle responses
   pi.registerMessageRenderer("oracle-response", (message, options, theme) => {
-    const { expanded } = options;
+    const { expanded, outputPad = 0 } = options;
     const details = (message.details || {}) as {
       modelName?: string;
       files?: string[];
@@ -449,13 +507,13 @@ export default function (pi: ExtensionAPI) {
       "accent",
       `🔮 Oracle (${details.modelName || "unknown"}):\n\n`,
     );
-    text += message.content;
+    text += extractContentText(message.content);
 
     if (expanded && details.files && details.files.length > 0) {
       text += "\n\n" + theme.fg("dim", `Files: ${details.files.join(", ")}`);
     }
 
-    return new Text(text, 0, 0);
+    return new Text(text, outputPad, 0);
   });
 }
 
@@ -475,7 +533,7 @@ async function executeOracleCommand(
     loader.onAbort = () => done(null);
 
     queryModel(ctx, model, fullPrompt, loader.signal)
-      .then(done)
+      .then((res) => done(res ? res.text : null))
       .catch((err) => {
         failure = err instanceof Error ? err.message : String(err);
         done(null);
@@ -484,7 +542,7 @@ async function executeOracleCommand(
     return loader;
   });
 
-  if (result === null) {
+  if (result === null || result === undefined) {
     ctx.ui.notify(
       failure ? `oracle failed: ${failure}` : "cancelled",
       failure ? "error" : "warning",
@@ -528,15 +586,42 @@ async function executeOracleCommand(
   }
 }
 
+const MAX_RESULT_LINES = 15;
+
+function wrapText(text: string, maxWidth: number): string[] {
+  const width = Math.max(1, maxWidth);
+  const wrapped: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    if (paragraph.length <= width) {
+      wrapped.push(paragraph);
+    } else {
+      let remaining = paragraph;
+      while (remaining.length > width) {
+        const breakPoint = remaining.lastIndexOf(" ", width);
+        if (breakPoint <= 0) {
+          wrapped.push(remaining.slice(0, width));
+          remaining = remaining.slice(width);
+        } else {
+          wrapped.push(remaining.slice(0, breakPoint));
+          remaining = remaining.slice(breakPoint + 1);
+        }
+      }
+      if (remaining) wrapped.push(remaining);
+    }
+  }
+  return wrapped;
+}
+
 /**
  * oracle result display with add-to-context option
  */
-class OracleResultComponent {
+export class OracleResultComponent {
   private result: string;
   private modelName: string;
   private prompt: string;
   private selected: number = 0; // 0 = yes, 1 = no
   private scrollOffset: number = 0;
+  private maxScrollOffset: number = 0;
   private onDone: (addToContext: boolean) => void;
   private tui: { requestRender: () => void };
   private theme: Theme;
@@ -588,13 +673,19 @@ class OracleResultComponent {
     }
 
     if (matchesKey(data, "up") || data === "k") {
-      this.scrollOffset = Math.max(0, this.scrollOffset - 1);
-      this.cachedWidth = 0;
-      this.tui.requestRender();
+      const next = Math.max(0, this.scrollOffset - 1);
+      if (next !== this.scrollOffset) {
+        this.scrollOffset = next;
+        this.cachedWidth = 0;
+        this.tui.requestRender();
+      }
     } else if (matchesKey(data, "down") || data === "j") {
-      this.scrollOffset++;
-      this.cachedWidth = 0;
-      this.tui.requestRender();
+      const next = Math.min(this.maxScrollOffset, this.scrollOffset + 1);
+      if (next !== this.scrollOffset) {
+        this.scrollOffset = next;
+        this.cachedWidth = 0;
+        this.tui.requestRender();
+      }
     }
   }
 
@@ -602,45 +693,29 @@ class OracleResultComponent {
     this.cachedWidth = 0;
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     if (this.cachedWidth === width) return this.cachedLines;
 
     const t = this.theme;
     const lines: string[] = [];
-    const boxWidth = Math.min(80, width - 4);
-    const contentWidth = boxWidth - 4;
-    const maxResultLines = 15;
+    const safeWidth = Math.max(24, width);
+    const boxWidth = Math.max(20, Math.min(80, safeWidth - 4));
+    const innerWidth = boxWidth - 2;
+    const contentWidth = Math.max(1, boxWidth - 4);
 
     const padLine = (line: string): string => {
-      const len = visibleWidth(line);
-      return line + " ".repeat(Math.max(0, width - len));
+      const clipped = truncateToWidth(line, width);
+      const len = visibleWidth(clipped);
+      return clipped + " ".repeat(Math.max(0, width - len));
     };
 
     const boxLine = (content: string): string => {
-      const len = visibleWidth(content);
-      const padding = Math.max(0, boxWidth - 2 - len);
+      const clipped = truncateToWidth(content, innerWidth);
+      const len = visibleWidth(clipped);
+      const padding = Math.max(0, innerWidth - len);
       return (
-        t.fg("dim", "│ ") + content + " ".repeat(padding) + t.fg("dim", " │")
+        t.fg("dim", "│ ") + clipped + " ".repeat(padding) + t.fg("dim", " │")
       );
-    };
-
-    const wrapText = (text: string, maxWidth: number): string[] => {
-      const wrapped: string[] = [];
-      for (const paragraph of text.split("\n")) {
-        if (paragraph.length <= maxWidth) {
-          wrapped.push(paragraph);
-        } else {
-          let remaining = paragraph;
-          while (remaining.length > maxWidth) {
-            let breakPoint = remaining.lastIndexOf(" ", maxWidth);
-            if (breakPoint === -1) breakPoint = maxWidth;
-            wrapped.push(remaining.slice(0, breakPoint));
-            remaining = remaining.slice(breakPoint + 1);
-          }
-          if (remaining) wrapped.push(remaining);
-        }
-      }
-      return wrapped;
     };
 
     lines.push("");
@@ -654,31 +729,34 @@ class OracleResultComponent {
     );
     lines.push(padLine(t.fg("dim", "├" + "─".repeat(boxWidth) + "┤")));
 
+    const maxPromptChars = Math.max(4, contentWidth - 4);
     const promptPreview =
-      this.prompt.length > contentWidth - 10
-        ? this.prompt.slice(0, contentWidth - 13) + "..."
+      this.prompt.length > maxPromptChars
+        ? this.prompt.slice(0, Math.max(1, maxPromptChars - 3)) + "..."
         : this.prompt;
     lines.push(padLine(boxLine(t.fg("dim", "Q: ") + promptPreview)));
     lines.push(padLine(t.fg("dim", "├" + "─".repeat(boxWidth) + "┤")));
 
     const resultLines = wrapText(this.result, contentWidth);
+    this.maxScrollOffset = Math.max(0, resultLines.length - MAX_RESULT_LINES);
+    this.scrollOffset = Math.min(this.scrollOffset, this.maxScrollOffset);
     const visibleLines = resultLines.slice(
       this.scrollOffset,
-      this.scrollOffset + maxResultLines,
+      this.scrollOffset + MAX_RESULT_LINES,
     );
 
     for (const line of visibleLines) {
       lines.push(padLine(boxLine(line)));
     }
 
-    for (let i = visibleLines.length; i < Math.min(maxResultLines, 5); i++) {
+    for (let i = visibleLines.length; i < Math.min(MAX_RESULT_LINES, 5); i++) {
       lines.push(padLine(boxLine("")));
     }
 
-    if (resultLines.length > maxResultLines) {
+    if (resultLines.length > MAX_RESULT_LINES) {
       const scrollInfo = t.fg(
         "dim",
-        ` ↑↓ scroll (${this.scrollOffset + 1}-${Math.min(this.scrollOffset + maxResultLines, resultLines.length)}/${resultLines.length})`,
+        ` ↑↓ scroll (${this.scrollOffset + 1}-${Math.min(this.scrollOffset + MAX_RESULT_LINES, resultLines.length)}/${resultLines.length})`,
       );
       lines.push(padLine(boxLine(scrollInfo)));
     }

@@ -44,8 +44,10 @@ export function createMockPi() {
     sendMessage(message: unknown) {
       sentMessages.push(message);
     },
-    sendUserMessage(message: unknown) {
-      sentUserMessages.push(message);
+    sendUserMessage(message: unknown, options?: unknown) {
+      sentUserMessages.push(
+        options === undefined ? message : { message, options },
+      );
     },
     getThinkingLevel() {
       return "off";

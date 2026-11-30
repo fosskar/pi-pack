@@ -99,8 +99,18 @@ export default async function (): Promise<void> {
   );
   await mock.commands.get("wiki-query")!.handler("stored knowledge", {
     hasUI: false,
+    isIdle: () => true,
   });
   assert.match(String(mock.sentUserMessages[0]), /stored knowledge/);
+
+  await mock.commands.get("wiki-status")!.handler("", {
+    hasUI: false,
+    isIdle: () => false,
+  });
+  assert.deepEqual(
+    (mock.sentUserMessages[1] as { options?: unknown })?.options,
+    { deliverAs: "followUp" },
+  );
 
   const root = await mkdtemp(join(tmpdir(), "pi-pack-llm-wiki-test-"));
   try {
@@ -187,6 +197,17 @@ export default async function (): Promise<void> {
           path: "wiki/notes/malformed.md",
           role: "concept",
           content: "---\ntype: Note\n\nMissing closing delimiter.\n",
+        },
+      ]),
+      "requires valid frontmatter",
+    );
+
+    await expectFailure(
+      repository.apply("query-note", "wiki: reject non-leading frontmatter", [
+        {
+          path: "wiki/notes/non-leading.md",
+          role: "concept",
+          content: "# Heading first\n---\ntype: Note\n---\n",
         },
       ]),
       "requires valid frontmatter",

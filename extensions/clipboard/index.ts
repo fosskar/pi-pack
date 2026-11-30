@@ -10,10 +10,15 @@ export default function (pi: ExtensionAPI) {
       "Copy text to the user's system clipboard. Use this when the user asks you to " +
       "put something in their clipboard, write a draft reply to clipboard, or copy any " +
       "generated text for easy pasting. The text will be available for pasting immediately.",
+    promptSnippet: "Copy text to the user's system clipboard via OSC52",
     parameters: Type.Object({
       text: Type.String({ description: "The text to copy to the clipboard" }),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      if (ctx.mode !== "tui") {
+        throw new Error("copy_to_clipboard requires interactive TUI mode");
+      }
+
       const { text } = params as { text: string };
       const b64 = Buffer.from(text, "utf-8").toString("base64");
       process.stdout.write(`\x1b]52;c;${b64}\x07`);

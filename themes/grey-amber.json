@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/schemas/theme.schema.json",
+  "$schema": "https://pi.dev/schemas/theme.schema.json",
   "appearance": "dark",
   "colors": {
     "accent": "primary",
@@ -23,6 +23,8 @@
     "mdQuote": "fgMuted",
     "mdQuoteBorder": "primary",
     "muted": "fgMuted",
+    "scrollbarThumb": "fgMuted",
+    "scrollbarTrack": "bgLightest",
     "searchMatchBg": "searchSurface",
     "searchMatchText": "fg",
     "selectedBg": "terminalDefault",
@@ -60,8 +62,6 @@
   "export": { "cardBg": "#242424", "infoBg": "#2a2a2a", "pageBg": "#1a1a1a" },
   "name": "grey-amber",
   "vars": {
-    "bg": "#1a1a1a",
-    "bgLight": "#242424",
     "bgLighter": "#2a2a2a",
     "bgLightest": "#303030",
     "blue": "#89b4fa",
@@ -73,7 +73,6 @@
     "green": "#a6e3a1",
     "magenta": "#cba6f7",
     "primary": "#c88a30",
-    "primaryDark": "#7a541d",
     "searchSurface": "#543e0d",
     "secondary": "#4fc3f7",
     "terminalDefault": "",
