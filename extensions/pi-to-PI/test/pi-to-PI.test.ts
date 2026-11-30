@@ -55,6 +55,22 @@ export default async function (): Promise<void> {
     undefined,
   );
   assert.equal(
+    await handler({ payload: { system: "no match here" } }, anthropic),
+    undefined,
+  );
+  assert.equal(
+    await handler(
+      {
+        payload: {
+          system: [{ type: "text", text: "Use ~/.pi/ and pi-coding-agent." }],
+        },
+      },
+      anthropic,
+    ),
+    undefined,
+  );
+  assert.equal(await handler({ payload: null }, anthropic), undefined);
+  assert.equal(
     await handler(
       { payload: { system: "pi" } },
       { model: { provider: "google" } },

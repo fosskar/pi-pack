@@ -133,6 +133,29 @@ class OsmCliTest(unittest.TestCase):
         self.assertEqual(result["results"][1]["address"], "Far Street 2")
         self.assertIn('["amenity"="cafe"]', http.post_calls[0][1]["data"])
 
+    def test_nearby_preserves_custom_tourism_category(self) -> None:
+        http = FakeHttp(
+            post=[
+                {
+                    "elements": [
+                        {
+                            "type": "node",
+                            "id": 30,
+                            "lat": 48.14,
+                            "lon": 11.56,
+                            "tags": {"name": "City Museum", "tourism": "museum"},
+                        }
+                    ]
+                }
+            ]
+        )
+        result = run(
+            ["nearby", "tourism=museum", "--at", "48.14,11.56"],
+            environment={"OSM_OVERPASS_URL": "https://overpass.example.test/api"},
+            http=http,
+        )
+        self.assertEqual(result["results"][0]["category"], "tourism=museum")
+
     def test_nearby_can_geocode_the_center(self) -> None:
         with tempfile.TemporaryDirectory() as cache:
             http = FakeHttp(

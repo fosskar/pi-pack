@@ -220,8 +220,6 @@
         shapeStartY,
         preShapeState = null;
 
-      saveState();
-
       function saveState() {
         history.push(canvas.toDataURL());
         redoStack = [];
@@ -421,10 +419,14 @@
           send();
         } else if (e.key === "Escape") {
           cancel();
-        } else if (e.key === "z" && (e.ctrlKey || e.metaKey) && e.shiftKey) {
+        } else if (
+          e.key.toLowerCase() === "z" &&
+          (e.ctrlKey || e.metaKey) &&
+          e.shiftKey
+        ) {
           e.preventDefault();
           redo();
-        } else if (e.key === "z" && (e.ctrlKey || e.metaKey)) {
+        } else if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
           undo();
         } else if (e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey) {
@@ -531,7 +533,9 @@
       saveState();
 
       window.addEventListener("beforeunload", () => {
-        navigator.sendBeacon("/cancel");
+        if (!submitted) {
+          navigator.sendBeacon("/cancel");
+        }
       });
     </script>
   </body>

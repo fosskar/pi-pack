@@ -176,11 +176,11 @@ export async function discoverWikiPath(start: string): Promise<string> {
   return [...candidates][0];
 }
 
-async function configFromEnvironment(): Promise<WikiConfig> {
+async function configFromEnvironment(cwd = process.cwd()): Promise<WikiConfig> {
   const configuredPath = process.env.LLM_WIKI_PATH;
   const path = configuredPath
     ? resolve(configuredPath.replace(/^~(?=$|\/)/, homedir()))
-    : await discoverWikiPath(process.cwd());
+    : await discoverWikiPath(cwd);
   if (basename(path) !== "llm-wiki") {
     throw new Error(`Wiki repository must be named llm-wiki: ${path}`);
   }
@@ -536,8 +536,11 @@ export class GitWikiRepository {
       if (change.role !== "concept") continue;
 
       const content = await readFile(join(worktree, path), "utf8");
-      const closing = content.indexOf("\n---\n", 4);
-      const frontmatter = closing < 0 ? "" : content.slice(4, closing);
+      const normalized = content.replaceAll("\r\n", "\n");
+      const closing = normalized.startsWith("---\n")
+        ? normalized.indexOf("\n---\n", 4)
+        : -1;
+      const frontmatter = closing < 0 ? "" : normalized.slice(4, closing);
       const type = frontmatter.match(/^type:\s*(.+)$/m)?.[1]?.trim();
       if (!type || type.startsWith("#")) {
         throw new Error(
@@ -786,8 +789,8 @@ export default function llmWikiExtension(pi: ExtensionAPI) {
         ),
       ),
     }),
-    async execute(_toolCallId, params, signal) {
-      const config = await configFromEnvironment();
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      const config = await configFromEnvironment(ctx?.cwd);
       const repository = new GitWikiRepository(config, (args, options) =>
         pi.exec("git", args, options),
       );
@@ -851,7 +854,12 @@ export default function llmWikiExtension(pi: ExtensionAPI) {
             ctx.ui.notify(`/${name} requires an argument`, "error");
           return;
         }
-        pi.sendUserMessage(instruction(value));
+        const message = instruction(value);
+        if (ctx.isIdle?.() === false) {
+          pi.sendUserMessage(message, { deliverAs: "followUp" });
+        } else {
+          pi.sendUserMessage(message);
+        }
       },
     });
   };

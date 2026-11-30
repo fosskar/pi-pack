@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/schemas/theme.schema.json",
+  "$schema": "https://pi.dev/schemas/theme.schema.json",
   "appearance": "dark",
   "colors": {
     "accent": "primary",
@@ -23,6 +23,8 @@
     "mdQuote": "fgMuted",
     "mdQuoteBorder": "primary",
     "muted": "fgMuted",
+    "scrollbarThumb": "fgMuted",
+    "scrollbarTrack": "bgLightest",
     "searchMatchBg": "searchSurface",
     "searchMatchText": "fg",
     "selectedBg": "terminalDefault",
@@ -64,9 +66,7 @@
   },
   "name": "pi-jade",
   "vars": {
-    "bg": "#262626",
     "bgLight": "#2D2D2D",
-    "bgLighter": "#1F1F1F",
     "bgLightest": "#343434",
     "blue": "#4D9ABF",
     "dimText": "#848484",
@@ -77,7 +77,6 @@
     "green": "#6FC29B",
     "magenta": "#D995C2",
     "primary": "#6FC29B",
-    "primaryDark": "#343434",
     "searchSurface": "#5B4516",
     "secondary": "#61BFC9",
     "terminalDefault": "",

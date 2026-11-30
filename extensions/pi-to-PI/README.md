@@ -4,7 +4,7 @@ Rewrite standalone lowercase `pi` to `PI` in the system prompt for Anthropic mod
 
 ## Behavior
 
-The extension runs on `before_provider_request`, so it covers every provider request, including turns triggered by custom messages that skip `before_agent_start`. It changes the payload's `system` field only when the selected provider is `anthropic`. A string `system` is rewritten directly; for an array of text blocks, each block's `text` is rewritten and other fields such as `cache_control` are kept.
+The extension runs on `before_provider_request`, so it covers every Anthropic provider request without forcing a full system-prompt replacement in `before_agent_start`. It changes the payload's `system` field only when the selected provider is `anthropic` and standalone `pi` appears in the text. A string `system` is rewritten directly; for an array of text blocks, each matching block's `text` is rewritten and other fields such as `cache_control` are kept.
 
 It rewrites standalone uses such as:
 

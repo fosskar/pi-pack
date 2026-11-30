@@ -81,6 +81,7 @@ class HttpClient:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 payload = response.read(MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as error:
+            error.close()
             raise CliError(
                 "http_error", f"HTTP {error.code} from the map service"
             ) from error
@@ -292,7 +293,17 @@ def normalize_element(
     category = next(
         (
             f"{key}={tags[key]}"
-            for key in ("amenity", "shop", "public_transport", "railway", "highway")
+            for key in (
+                "amenity",
+                "shop",
+                "public_transport",
+                "railway",
+                "highway",
+                "tourism",
+                "leisure",
+                "historic",
+                "natural",
+            )
             if key in tags
         ),
         "place",

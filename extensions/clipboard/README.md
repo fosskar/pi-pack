@@ -16,6 +16,8 @@ The tool UTF-8 encodes the text, converts it to Base64, and writes one OSC52 esc
 
 ## Requirements
 
+The tool requires interactive TUI mode (`ctx.mode === "tui"`) so OSC52 sequences are never written into RPC, JSON, or print output streams.
+
 The terminal and any terminal multiplexer must permit OSC52 clipboard writes. Clipboard behavior depends on the terminal configuration. The extension cannot verify that the terminal accepted the payload.
 
 ## Limits
