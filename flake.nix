@@ -6,11 +6,8 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     llm-agents.url = "github:numtide/llm-agents.nix";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
     nixbot.url = "github:Mic92/nixbot";
     nixbot.inputs.nixpkgs.follows = "nixpkgs";
-    nixbot.inputs.treefmt-nix.follows = "treefmt-nix";
   };
 
   outputs =
@@ -19,7 +16,6 @@
       nixpkgs,
       home-manager,
       llm-agents,
-      treefmt-nix,
       nixbot,
       ...
     }:
@@ -127,10 +123,22 @@
           ];
         };
 
-      treefmtEval = eachSystem (
+      treefmt = eachSystem (
         pkgs:
-        treefmt-nix.lib.evalModule pkgs {
-          projectRootFile = "flake.nix";
+        let
+          statix-fix = pkgs.writeShellScriptBin "statix-fix" ''
+            for file in "$@"; do
+              ${pkgs.lib.getExe pkgs.statix} fix "$file"
+            done
+          '';
+        in
+        pkgs.treefmt.withConfig {
+          runtimeInputs = [
+            pkgs.deadnix
+            pkgs.nixfmt-rs
+            pkgs.prettier
+            statix-fix
+          ];
 
           settings.global.excludes = [
             "*.gitignore"
@@ -140,11 +148,42 @@
             "**/result"
           ];
 
-          programs = {
-            nixfmt.enable = true;
-            prettier.enable = true;
-            deadnix.enable = true;
-            statix.enable = true;
+          settings.formatter = {
+            nixfmt = {
+              command = "nixfmt";
+              includes = [ "*.nix" ];
+            };
+            deadnix = {
+              command = "deadnix";
+              options = [ "--edit" ];
+              includes = [ "*.nix" ];
+            };
+            statix = {
+              command = "statix-fix";
+              includes = [ "*.nix" ];
+            };
+            prettier = {
+              command = "prettier";
+              options = [ "--write" ];
+              includes = [
+                "*.cjs"
+                "*.css"
+                "*.html"
+                "*.js"
+                "*.json"
+                "*.json5"
+                "*.jsx"
+                "*.md"
+                "*.mdx"
+                "*.mjs"
+                "*.scss"
+                "*.ts"
+                "*.tsx"
+                "*.vue"
+                "*.yaml"
+                "*.yml"
+              ];
+            };
           };
         }
       );
@@ -241,7 +280,7 @@
               done
               touch $out
             '';
-        formatting = treefmtEval.${pkgs.stdenv.hostPlatform.system}.config.build.check self;
+        formatting = treefmt.${pkgs.stdenv.hostPlatform.system}.check self;
       });
 
       lib = {
@@ -263,7 +302,7 @@
           ;
       };
 
-      formatter = eachSystem (pkgs: treefmtEval.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper);
+      formatter = treefmt;
 
       # nixbot scheduled effects
       herculesCI = import ./nix/effects.nix {
