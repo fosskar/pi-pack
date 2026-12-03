@@ -61,10 +61,11 @@ Home Manager can deploy one skill for another agent:
 
 ### Prompts
 
-| prompt                        | description                                                                                       | commands            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- | ------------------- |
-| [commit](prompts/commit.md)   | Split the current work into atomic commits with jj. It does not move bookmarks and does not push. | `/commit`           |
-| [publish](prompts/publish.md) | Rebase on `origin` and push `main` to a remote.                                                   | `/publish [remote]` |
+| prompt                          | description                                                                                       | commands            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------- |
+| [commit](prompts/commit.md)     | Split the current work into atomic commits with jj. It does not move bookmarks and does not push. | `/commit`           |
+| [publish](prompts/publish.md)   | Rebase on `origin` and push `main` to a remote.                                                   | `/publish [remote]` |
+| [simplify](prompts/simplify.md) | Pass through the current diff for simplification opportunities that result in net less code.      | `/simplify`         |
 
 ### Skills
 
