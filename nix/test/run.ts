@@ -6,6 +6,7 @@ import oracleTest from "../../extensions/oracle/test/oracle.test.ts";
 import permissionGateTest from "../../extensions/permission-gate/test/permission-gate.test.ts";
 import piToPiTest from "../../extensions/pi-to-PI/test/pi-to-PI.test.ts";
 import sketchTest from "../../extensions/sketch/test/sketch.test.ts";
+import statuslineTest from "../../extensions/statusline/test/statusline.test.ts";
 
 await clipboardTest();
 await direnvTest();
@@ -15,3 +16,4 @@ await oracleTest();
 await permissionGateTest();
 await piToPiTest();
 await sketchTest();
+await statuslineTest();

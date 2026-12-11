@@ -61,6 +61,7 @@ Home Manager can deploy one skill for another agent:
 | [permission-gate](extensions/permission-gate/) | Lightweight `rtk`-aware `bash` command blocklist and confirmation guard.                                                                                    | `/gate`                                                                       |
 | [pi-to-PI](extensions/pi-to-PI/)               | Rewrite standalone `pi` to `PI` in the system prompt for Anthropic models.                                                                                  |                                                                               |
 | [sketch](extensions/sketch/)                   | Open a browser sketch pad and send the result as image input. Requires a browser on the machine that runs Pi.                                               | `/sketch`                                                                     |
+| [statusline](extensions/statusline/)           | Compact two-line TUI footer with context bar, absolute token count, and inline extension statuses.                                                          | `/statusline`                                                                 |
 
 ### Prompts
 
