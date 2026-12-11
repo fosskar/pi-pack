@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import extension, {
   formatProjectPath,
+  formatThinking,
   formatTokens,
   parseAnthropicUsage,
   parseOpenAIUsage,
@@ -13,6 +14,10 @@ import extension, {
 import { createMockPi } from "../../../nix/test/helpers.ts";
 
 export default async function (): Promise<void> {
+  assert.equal(formatThinking("off"), "");
+  assert.equal(formatThinking("minimal"), "min");
+  assert.equal(formatThinking("medium"), "med");
+  assert.equal(formatThinking("high"), "high");
   assert.equal(formatTokens(420), "420");
   assert.equal(formatTokens(12_400), "12k");
   assert.equal(formatTokens(1_000_000), "1.0M");

@@ -25,6 +25,13 @@ interface AuthEntry {
   accountId?: string;
 }
 
+export function formatThinking(level: string | undefined): string {
+  if (!level || level === "off") return "";
+  if (level === "minimal") return "min";
+  if (level === "medium") return "med";
+  return level;
+}
+
 export function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
@@ -274,9 +281,9 @@ export default function (pi: ExtensionAPI) {
           const leftParts: string[] = [];
 
           const modelId = ctx.model?.id ?? "no-model";
-          const thinking = pi.getThinkingLevel();
+          const thinking = formatThinking(pi.getThinkingLevel());
           leftParts.push(
-            thinking && thinking !== "off"
+            thinking
               ? theme.fg("text", modelId) + sep + theme.fg("dim", thinking)
               : theme.fg("text", modelId),
           );
