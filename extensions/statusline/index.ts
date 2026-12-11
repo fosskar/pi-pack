@@ -1,4 +1,4 @@
-// statusline extension — compact 2-line footer with context bar, absolute token count, and inline statuses
+// statusline extension — compact single-line footer with small context bar, absolute token count, and inline statuses
 import { homedir } from "node:os";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type {
@@ -7,7 +7,7 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
-const BAR_WIDTH = 10;
+const BAR_WIDTH = 8;
 
 export function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -25,7 +25,7 @@ export function shortenHome(dir: string, home = homedir()): string {
 export function renderBar(ratio: number, width = BAR_WIDTH): string {
   const clamped = Math.max(0, Math.min(1, ratio));
   const filled = Math.round(clamped * width);
-  return "█".repeat(filled) + "░".repeat(width - filled);
+  return "━".repeat(filled) + "─".repeat(width - filled);
 }
 
 function alignLine(left: string, right: string, width: number): string {
@@ -43,24 +43,15 @@ function alignLine(left: string, right: string, width: number): string {
   return truncateToWidth(`${left}  ${right}`, width);
 }
 
-function computeStats(ctx: ExtensionContext): {
-  input: number;
-  output: number;
-  cost: number;
+function computeContext(ctx: ExtensionContext): {
   contextTokens: number;
   contextWindow: number;
 } {
-  let input = 0;
-  let output = 0;
-  let cost = 0;
   let lastTurnTokens = 0;
 
   for (const entry of ctx.sessionManager.getBranch()) {
     if (entry.type === "message" && entry.message.role === "assistant") {
       const m = entry.message as AssistantMessage;
-      input += m.usage?.input ?? 0;
-      output += m.usage?.output ?? 0;
-      cost += m.usage?.cost?.total ?? 0;
       const total =
         (m.usage?.input ?? 0) +
         (m.usage?.output ?? 0) +
@@ -74,11 +65,10 @@ function computeStats(ctx: ExtensionContext): {
     typeof ctx.getContextUsage === "function"
       ? ctx.getContextUsage()
       : undefined;
-  const contextTokens = ctxUsage?.tokens ?? lastTurnTokens;
-  const contextWindow =
-    ctxUsage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
-
-  return { input, output, cost, contextTokens, contextWindow };
+  return {
+    contextTokens: ctxUsage?.tokens ?? lastTurnTokens,
+    contextWindow: ctxUsage?.contextWindow ?? ctx.model?.contextWindow ?? 0,
+  };
 }
 
 export default function (pi: ExtensionAPI) {
@@ -98,59 +88,46 @@ export default function (pi: ExtensionAPI) {
         dispose: unsub,
         invalidate() {},
         render(width: number): string[] {
-          const stats = computeStats(ctx);
+          const { contextTokens, contextWindow } = computeContext(ctx);
           const sep = theme.fg("dim", " · ");
 
-          // Line 1: cwd + branch (hide detached HEAD from colocated jj) + extension statuses | model + thinking
-          const left1Parts: string[] = [
-            theme.fg("muted", shortenHome(ctx.cwd)),
-          ];
+          // Left: cwd + branch (hide detached HEAD from colocated jj) + inline extension statuses
+          const leftParts: string[] = [theme.fg("muted", shortenHome(ctx.cwd))];
           const branch = footerData.getGitBranch();
           if (branch && branch !== "detached") {
-            left1Parts.push(theme.fg("accent", branch));
+            leftParts.push(theme.fg("accent", branch));
           }
-          const statuses = footerData.getExtensionStatuses();
-          for (const text of statuses.values()) {
-            if (text) left1Parts.push(text);
+          for (const text of footerData.getExtensionStatuses().values()) {
+            if (text) leftParts.push(text);
+          }
+
+          // Right: small context bar + absolute tokens + model + thinking level
+          const rightParts: string[] = [];
+          if (contextWindow > 0) {
+            const ratio = contextTokens / contextWindow;
+            const barColor =
+              ratio >= 0.85 ? "error" : ratio >= 0.6 ? "warning" : "success";
+            const clamped = Math.max(0, Math.min(1, ratio));
+            const filled = Math.round(clamped * BAR_WIDTH);
+            const bar =
+              theme.fg(barColor, "━".repeat(filled)) +
+              theme.fg("dim", "─".repeat(BAR_WIDTH - filled));
+            rightParts.push(
+              `${bar} ${theme.fg("dim", `${formatTokens(contextTokens)}/${formatTokens(contextWindow)}`)}`,
+            );
+          } else if (contextTokens > 0) {
+            rightParts.push(theme.fg("dim", `${formatTokens(contextTokens)}`));
           }
 
           const modelId = ctx.model?.id ?? "no-model";
           const thinking = pi.getThinkingLevel();
-          const right1 =
+          rightParts.push(
             thinking && thinking !== "off"
               ? theme.fg("text", modelId) + sep + theme.fg("dim", thinking)
-              : theme.fg("text", modelId);
+              : theme.fg("text", modelId),
+          );
 
-          const line1 = alignLine(left1Parts.join(sep), right1, width);
-
-          // Line 2: context progress bar + absolute tokens | session token totals + cost
-          let left2: string;
-          if (stats.contextWindow > 0) {
-            const ratio = stats.contextTokens / stats.contextWindow;
-            const barColor =
-              ratio >= 0.85 ? "error" : ratio >= 0.6 ? "warning" : "success";
-            const bar = theme.fg(barColor, renderBar(ratio));
-            const tokens = theme.fg(
-              "dim",
-              `${formatTokens(stats.contextTokens)}/${formatTokens(stats.contextWindow)}`,
-            );
-            left2 = `${bar} ${tokens}`;
-          } else {
-            left2 = theme.fg("dim", `${formatTokens(stats.contextTokens)} tok`);
-          }
-
-          const right2Parts = [
-            theme.fg(
-              "dim",
-              `↑${formatTokens(stats.input)} ↓${formatTokens(stats.output)}`,
-            ),
-          ];
-          if (stats.cost > 0) {
-            right2Parts.push(theme.fg("dim", `$${stats.cost.toFixed(2)}`));
-          }
-
-          const line2 = alignLine(left2, right2Parts.join(sep), width);
-          return [line1, line2];
+          return [alignLine(leftParts.join(sep), rightParts.join(sep), width)];
         },
       };
     });

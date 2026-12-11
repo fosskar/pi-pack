@@ -7,7 +7,7 @@ export default async function (): Promise<void> {
   assert.equal(formatTokens(12_400), "12k");
   assert.equal(formatTokens(1_000_000), "1.0M");
   assert.equal(shortenHome("/home/u/proj", "/home/u"), "~/proj");
-  assert.equal(renderBar(0.5, 10), "█████░░░░░");
+  assert.equal(renderBar(0.5, 8), "━━━━────");
 
   const mock = createMockPi();
   extension(mock.pi as never);
@@ -20,15 +20,7 @@ export default async function (): Promise<void> {
     model: { id: "claude-opus-5-5", contextWindow: 1_000_000 },
     getContextUsage: () => ({ tokens: 120_000, contextWindow: 1_000_000 }),
     sessionManager: {
-      getBranch: () => [
-        {
-          type: "message",
-          message: {
-            role: "assistant",
-            usage: { input: 50_000, output: 10_000, cost: { total: 0.25 } },
-          },
-        },
-      ],
+      getBranch: () => [],
     },
     ui: {
       setFooter: (fn: ((...args: any[]) => any) | undefined) => {
@@ -53,11 +45,10 @@ export default async function (): Promise<void> {
     },
   );
 
-  const lines: string[] = component.render(80);
-  assert.equal(lines.length, 2);
+  const lines: string[] = component.render(100);
+  assert.equal(lines.length, 1);
   assert.ok(!lines[0].includes("detached"));
   assert.ok(lines[0].includes("direnv"));
+  assert.ok(lines[0].includes("120k/1.0M"));
   assert.ok(lines[0].includes("claude-opus-5-5"));
-  assert.ok(lines[1].includes("120k/1.0M"));
-  assert.ok(lines[1].includes("$0.25"));
 }
