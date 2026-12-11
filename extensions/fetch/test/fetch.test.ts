@@ -14,6 +14,7 @@ export default async function (): Promise<void> {
 
   const sampleHtml = `
     <html>
+      <head><title>Sample Doc</title></head>
       <body>
         <nav>Skip navigation</nav>
         <article>
@@ -65,6 +66,7 @@ export default async function (): Promise<void> {
     );
     assert.ok(lastAccept.includes("text/markdown"));
     assert.ok(mdRes.content[0].text.includes("# Hello"));
+    assert.equal(mdRes.details.via, "pi-fetch-extract");
 
     const htmlRes = await tool.execute(
       "call-2",
@@ -73,12 +75,23 @@ export default async function (): Promise<void> {
       undefined,
       { cwd: dir },
     );
+    assert.equal(htmlRes.details.via, "pi-fetch-extract");
     assert.ok(htmlRes.content[0].text.includes("Main content paragraph."));
     assert.ok(!htmlRes.content[0].text.includes("Skip navigation"));
 
+    const rawRes = await tool.execute(
+      "call-3",
+      { url: `${baseUrl}/html`, textOnly: false },
+      undefined,
+      undefined,
+      { cwd: dir },
+    );
+    assert.equal(rawRes.details.via, "fetch");
+    assert.ok(rawRes.content[0].text.includes("<article>"));
+
     const outFile = join(dir, "out.bin");
     await tool.execute(
-      "call-3",
+      "call-4",
       { url: `${baseUrl}/bin`, outputPath: outFile },
       undefined,
       undefined,

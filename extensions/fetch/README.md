@@ -1,6 +1,6 @@
 # fetch
 
-HTTP client tool for fetching web pages, documentation, and APIs without shelling out to `curl`.
+HTTP client tool for fetching web pages, PDFs, documentation, and APIs without shelling out to `curl`.
 
 ## Interface
 
@@ -10,17 +10,20 @@ HTTP client tool for fetching web pages, documentation, and APIs without shellin
   - `headers`: optional request headers
   - `body`: optional request body
   - `timeoutMs`: request timeout in milliseconds (default `30000`)
-  - `maxBodyBytes`: download cap in bytes (default `5242880`)
+  - `maxBodyBytes`: download cap in bytes (default `20971520`)
   - `outputPath`: write raw bytes to disk instead of returning text
   - `textOnly`: strip HTML to text (auto-enabled for `text/html`; set `false` for raw HTML)
-  - `readability`: extract `<article>`/`<main>` and drop nav/header/footer chrome (default `true` for HTML)
+  - `readability`: extract main content as Markdown (default `true` for `GET`)
 
 ## Behavior
 
-- Sends `Accept: text/markdown, text/html;q=0.9, */*;q=0.8` on `GET` requests so sites that serve Markdown directly return it without HTML parsing.
-- Retries `GET` requests that return `403`, `503`, or HTML `429` through `curl-impersonate` (`curl_chrome*` / `curl-impersonate`) when available in `PATH`.
+- Readable `GET` requests (no custom headers, `outputPath` unset, `textOnly !== false`, `readability !== false`) run through `pi-fetch-extract`:
+  - `curl_cffi` with Chrome TLS/HTTP2 impersonation and `Accept: text/markdown, text/html;q=0.9, */*;q=0.8`
+  - `trafilatura` for HTML-to-Markdown main-content extraction (preserving links, tables, and page title)
+  - `pymupdf` for PDF-to-text extraction
+- Falls back to Node `fetch` when `pi-fetch-extract` is not in `PATH`, or for non-`GET` methods, custom headers, raw HTML (`textOnly: false`), or binary downloads (`outputPath`).
 - Truncates returned text at 100,000 characters.
 
 ## Requirements
 
-- Optional: `curl-impersonate` in `PATH` for TLS/HTTP2 browser-fingerprint fallback (installed automatically by the Home Manager module when `fetch` is enabled).
+- Optional: `pi-fetch-extract` in `PATH` (installed automatically by the Home Manager module when `fetch` is enabled).

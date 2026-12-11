@@ -65,6 +65,7 @@
         };
 
       aiTellsPackage = pkgs: pkgs.callPackage ./skills/ai-tells { };
+      fetchExtractPackage = pkgs: pkgs.callPackage ./extensions/fetch { };
       osmCliPackage = pkgs: pkgs.callPackage ./skills/osm { };
       paperlessCliPackage = pkgs: pkgs.callPackage ./skills/paperless { };
 
@@ -91,8 +92,9 @@
                   {
                     assertion =
                       builtins.elem "fetch" selectedExtensions
-                      == builtins.elem pkgs.curl-impersonate config.home.packages;
-                    message = "curl-impersonate installation must follow fetch selection";
+                      == builtins.elem self.packages.${pkgs.stdenv.hostPlatform.system}.pi-fetch-extract
+                        config.home.packages;
+                    message = "pi-fetch-extract installation must follow fetch selection";
                   }
                   {
                     assertion =
@@ -199,6 +201,7 @@
       packages = eachSystem (pkgs: {
         default = package pkgs;
         ai-tells = aiTellsPackage pkgs;
+        pi-fetch-extract = fetchExtractPackage pkgs;
         osm-cli = osmCliPackage pkgs;
         paperless-cli = paperlessCliPackage pkgs;
       });
@@ -206,9 +209,13 @@
       checks = eachSystem (pkgs: {
         package = package pkgs;
         ai-tells = aiTellsPackage pkgs;
+        pi-fetch-extract = fetchExtractPackage pkgs;
         osm-cli = osmCliPackage pkgs;
         paperless-cli = paperlessCliPackage pkgs;
         home-manager = (homeConfiguration pkgs extensions skills).activationPackage;
+        home-manager-no-fetch =
+          (homeConfiguration pkgs (builtins.filter (name: name != "fetch") extensions) skills)
+          .activationPackage;
         home-manager-no-wiki =
           (homeConfiguration pkgs (builtins.filter (name: name != "llm-wiki") extensions) skills)
           .activationPackage;
@@ -230,6 +237,7 @@
               nativeBuildInputs = [
                 pkgs.bun
                 pkgs.git
+                (fetchExtractPackage pkgs)
               ];
             }
             ''
