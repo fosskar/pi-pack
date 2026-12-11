@@ -221,20 +221,14 @@ export default function (pi: ExtensionAPI) {
       updateStatus(ctx);
       if (!ctx.hasUI) return;
       if (loaded.error) {
+        ctx.ui.notify(`gate: error loading rules (${loaded.error})`, "error");
+      } else if (sub === "reload" || sub === "status") {
         ctx.ui.notify(
-          `permission-gate (${mode}) error (${loaded.path}): ${loaded.error}`,
-          "error",
-        );
-      } else if (!loaded.path) {
-        ctx.ui.notify(
-          `permission-gate (${mode}): no config file found`,
+          `gate: ${mode} (${loaded.rules.length} rule${loaded.rules.length === 1 ? "" : "s"})`,
           "info",
         );
       } else {
-        ctx.ui.notify(
-          `permission-gate (${mode}): ${loaded.rules.length} rule(s) from ${loaded.path}`,
-          "info",
-        );
+        ctx.ui.notify(`gate: ${mode}`, "info");
       }
     },
   });
