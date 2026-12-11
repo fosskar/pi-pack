@@ -37,5 +37,9 @@ Format:
 - Inspects `bash` tool calls before execution.
 - Strips leading environment assignments and `rtk` / `rtk proxy` prefixes across shell segments (`&&`, `||`, `;`, `|`) so `rtk` rewrites do not bypass rules.
 - `action: "block"` rejects the tool call immediately.
-- `action: "prompt"` opens a TUI confirmation dialog (or blocks in non-interactive mode).
-- Command: `/gate` shows loaded rules; `/gate reload` reloads from disk.
+- `action: "prompt"` opens a TUI confirmation dialog (or blocks in non-interactive mode) when in `normal` mode, and auto-allows in `block-only` mode.
+- Commands:
+  - `/gate` — toggle between `normal` (green `󰒃`) and `block-only` (yellow `󰒃`)
+  - `/gate normal|block-only|off` — set mode explicitly (`off` shows dim `󰒄`)
+  - `/gate reload` — reload rules from disk
+  - `/gate status` — show current mode and loaded rule count

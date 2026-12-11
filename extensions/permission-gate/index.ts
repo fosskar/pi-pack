@@ -120,15 +120,21 @@ export function matchRule(
   return null;
 }
 
+type GateMode = "normal" | "block-only" | "off";
+
 export default function (pi: ExtensionAPI) {
   let loaded: LoadedConfig = loadRules();
+  let mode: GateMode = "normal";
 
   function updateStatus(ctx: ExtensionContext): void {
     if (!ctx.hasUI) return;
     if (loaded.error) {
       ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg("error", "󰒄"));
+    } else if (mode === "off") {
+      ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg("dim", "󰒄"));
     } else if (loaded.rules.length > 0) {
-      ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg("success", "󰒃"));
+      const color = mode === "block-only" ? "warning" : "success";
+      ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg(color, "󰒃"));
     } else {
       ctx.ui.setStatus("permission-gate", undefined);
     }
@@ -146,6 +152,7 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("tool_call", async (event: ToolCallEvent, ctx: ExtensionContext) => {
+    if (mode === "off") return undefined;
     if (event.toolName !== "bash") return undefined;
     const command = (event.input as { command?: unknown } | undefined)?.command;
     if (typeof command !== "string" || loaded.rules.length === 0) {
@@ -164,6 +171,10 @@ export default function (pi: ExtensionAPI) {
           matched.reason ??
           `Blocked by permission-gate rule "${label}": ${command}`,
       };
+    }
+
+    if (mode === "block-only") {
+      return undefined;
     }
 
     if (!ctx.hasUI) {
@@ -187,23 +198,41 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("gate", {
-    description: "Show or reload permission-gate rules (/gate [reload])",
+    description:
+      "Toggle permission-gate mode (/gate [normal|block-only|off|reload|status])",
     handler: async (args, ctx) => {
-      if (args.trim() === "reload") {
+      const sub = args.trim().toLowerCase();
+      if (sub === "" || sub === "toggle") {
+        mode = mode === "normal" ? "block-only" : "normal";
+      } else if (sub === "normal" || sub === "block-only" || sub === "off") {
+        mode = sub;
+      } else if (sub === "reload") {
         loaded = loadRules();
-        updateStatus(ctx);
+      } else if (sub !== "status") {
+        if (ctx.hasUI) {
+          ctx.ui.notify(
+            "usage: /gate [normal|block-only|off|reload|status]",
+            "warning",
+          );
+        }
+        return;
       }
+
+      updateStatus(ctx);
       if (!ctx.hasUI) return;
       if (loaded.error) {
         ctx.ui.notify(
-          `permission-gate error (${loaded.path}): ${loaded.error}`,
+          `permission-gate (${mode}) error (${loaded.path}): ${loaded.error}`,
           "error",
         );
       } else if (!loaded.path) {
-        ctx.ui.notify("permission-gate: no config file found", "info");
+        ctx.ui.notify(
+          `permission-gate (${mode}): no config file found`,
+          "info",
+        );
       } else {
         ctx.ui.notify(
-          `permission-gate: ${loaded.rules.length} rule(s) from ${loaded.path}`,
+          `permission-gate (${mode}): ${loaded.rules.length} rule(s) from ${loaded.path}`,
           "info",
         );
       }

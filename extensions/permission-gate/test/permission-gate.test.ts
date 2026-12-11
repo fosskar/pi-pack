@@ -73,6 +73,47 @@ export default async function (): Promise<void> {
       { hasUI: true, ui: { confirm: async () => false } },
     );
     assert.equal(deniedPrompt?.block, true);
+
+    const gateCmd = mock.commands.get("gate");
+    assert.ok(gateCmd);
+    const uiCtx = {
+      hasUI: true,
+      ui: {
+        theme: { fg: (_c: string, t: string) => t },
+        setStatus: () => {},
+        notify: () => {},
+        confirm: async () => false,
+      },
+    };
+
+    // Toggle to block-only: prompts pass through, blocks still block.
+    await gateCmd.handler("", uiCtx);
+    assert.equal(
+      await toolCall(
+        { toolName: "bash", input: { command: "clan vars generate gw" } },
+        uiCtx,
+      ),
+      undefined,
+    );
+    assert.equal(
+      (
+        await toolCall(
+          { toolName: "bash", input: { command: "clan machines update gw" } },
+          uiCtx,
+        )
+      )?.block,
+      true,
+    );
+
+    // Off mode: both pass through.
+    await gateCmd.handler("off", uiCtx);
+    assert.equal(
+      await toolCall(
+        { toolName: "bash", input: { command: "clan machines update gw" } },
+        uiCtx,
+      ),
+      undefined,
+    );
   } finally {
     if (prevEnv === undefined) {
       delete process.env.PI_PERMISSION_GATE_CONFIG;
