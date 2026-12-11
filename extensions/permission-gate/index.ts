@@ -123,8 +123,20 @@ export function matchRule(
 export default function (pi: ExtensionAPI) {
   let loaded: LoadedConfig = loadRules();
 
+  function updateStatus(ctx: ExtensionContext): void {
+    if (!ctx.hasUI) return;
+    if (loaded.error) {
+      ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg("error", "󰒄"));
+    } else if (loaded.rules.length > 0) {
+      ctx.ui.setStatus("permission-gate", ctx.ui.theme.fg("success", "󰒃"));
+    } else {
+      ctx.ui.setStatus("permission-gate", undefined);
+    }
+  }
+
   pi.on("session_start", (_event, ctx) => {
     loaded = loadRules();
+    updateStatus(ctx);
     if (loaded.error && ctx.hasUI) {
       ctx.ui.notify(
         `permission-gate: failed to load ${loaded.path}: ${loaded.error}`,
@@ -179,6 +191,7 @@ export default function (pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       if (args.trim() === "reload") {
         loaded = loadRules();
+        updateStatus(ctx);
       }
       if (!ctx.hasUI) return;
       if (loaded.error) {

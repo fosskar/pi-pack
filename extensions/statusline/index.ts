@@ -313,12 +313,8 @@ export default function (pi: ExtensionAPI) {
             }
           }
 
-          // Right: inline extension statuses · project name (or shortened cwd) · branch
+          // Right: project name (or shortened cwd) + branch · inline extension statuses
           const rightParts: string[] = [];
-          for (const text of footerData.getExtensionStatuses().values()) {
-            if (text) rightParts.push(text);
-          }
-
           const project = formatProjectPath(ctx.cwd);
           const branch = footerData.getGitBranch();
           if (branch && branch !== "detached") {
@@ -327,6 +323,10 @@ export default function (pi: ExtensionAPI) {
             );
           } else {
             rightParts.push(theme.fg("muted", project));
+          }
+
+          for (const text of footerData.getExtensionStatuses().values()) {
+            if (text) rightParts.push(text);
           }
 
           return [alignLine(leftParts.join(sep), rightParts.join(sep), width)];

@@ -95,9 +95,10 @@ export default async function (): Promise<void> {
     assert.ok(line.includes("claude-opus-5-5"));
     assert.ok(line.includes("120k/1.0M"));
     assert.ok(line.includes("direnv"));
-    assert.ok(line.endsWith("nixfiles"));
+    assert.ok(line.endsWith("direnv"));
     assert.ok(line.indexOf("claude-opus-5-5") < line.indexOf("120k/1.0M"));
     assert.ok(line.indexOf("120k/1.0M") < line.indexOf("nixfiles"));
+    assert.ok(line.indexOf("nixfiles") < line.indexOf("direnv"));
 
     for (const h of mock.events.get("session_shutdown") ?? []) {
       await h({}, ctx);
