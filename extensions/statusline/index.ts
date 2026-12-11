@@ -26,7 +26,7 @@ interface AuthEntry {
 }
 
 export function formatThinking(level: string | undefined): string {
-  if (!level || level === "off") return "";
+  if (!level) return "";
   if (level === "minimal") return "min";
   if (level === "medium") return "med";
   return level;

@@ -14,7 +14,7 @@ import extension, {
 import { createMockPi } from "../../../nix/test/helpers.ts";
 
 export default async function (): Promise<void> {
-  assert.equal(formatThinking("off"), "");
+  assert.equal(formatThinking("off"), "off");
   assert.equal(formatThinking("minimal"), "min");
   assert.equal(formatThinking("medium"), "med");
   assert.equal(formatThinking("high"), "high");
