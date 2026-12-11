@@ -24,6 +24,7 @@ let
     );
 
   resourcePackages = {
+    extensions.fetch = [ pkgs.curl-impersonate ];
     extensions.llm-wiki = [ pkgs.git ];
     skills.ai-tells = [ cfg.package.ai-tells ];
     skills.osm = [ cfg.package.osm-cli ];

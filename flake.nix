@@ -90,6 +90,12 @@
                 assertions = [
                   {
                     assertion =
+                      builtins.elem "fetch" selectedExtensions
+                      == builtins.elem pkgs.curl-impersonate config.home.packages;
+                    message = "curl-impersonate installation must follow fetch selection";
+                  }
+                  {
+                    assertion =
                       builtins.elem "llm-wiki" selectedExtensions == builtins.elem pkgs.git config.home.packages;
                     message = "Git installation must follow llm-wiki selection";
                   }
