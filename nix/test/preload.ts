@@ -17,6 +17,7 @@ mock.module("@earendil-works/pi-ai", () => ({
 mock.module("@earendil-works/pi-coding-agent", () => ({
   BorderedLoader: Component,
   convertToLlm: (messages: unknown) => messages,
+  copyToClipboard: async () => {},
   DEFAULT_MAX_BYTES: 50 * 1024,
   DEFAULT_MAX_LINES: 2000,
   truncateHead: (
@@ -65,7 +66,13 @@ mock.module("@earendil-works/pi-tui", () => ({
     ((key === "enter" || key === "return") &&
       (data === "\r" || data === "\n")) ||
     (key === "tab" && data === "\t"),
-  truncateToWidth: (text: string, width: number) =>
-    width <= 0 ? "" : text.length > width ? text.slice(0, width) : text,
-  visibleWidth: (text: string) => text.length,
+  truncateToWidth: (text: string, width: number) => {
+    const plain = text.replace(/\x1b\[[0-9;]*m/g, "");
+    return width <= 0
+      ? ""
+      : plain.length > width
+        ? plain.slice(0, width)
+        : text;
+  },
+  visibleWidth: (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "").length,
 }));

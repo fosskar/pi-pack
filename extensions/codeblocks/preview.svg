@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 336" width="820" height="336" role="img" aria-label="codeblocks extension preview">
+  <defs>
+    <style>
+      .mono { font-family: "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+      .sm { font-size: 11.5px; }
+    </style>
+  </defs>
+
+  <!-- Terminal background -->
+  <rect width="820" height="336" rx="8" fill="#202020" stroke="#353535" stroke-width="1"/>
+  <rect width="820" height="28" rx="8" fill="#181818"/>
+  <rect y="20" width="820" height="8" fill="#181818"/>
+  <line x1="0" y1="28" x2="820" y2="28" stroke="#2d2d2d"/>
+  <text x="14" y="18" class="mono sm" fill="#616161">pi — ~/Projects/nixfiles</text>
+  <text x="720" y="18" class="mono sm" fill="#616161">herdr · alt+c</text>
+
+  <!-- Left side: Chat transcript with under-reply pills -->
+  <rect x="14" y="40" width="380" height="24" rx="3" fill="#303030"/>
+  <text x="22" y="56" class="mono" fill="#cccccc">build gateway and check closure</text>
+
+  <text x="18" y="84" class="mono" fill="#616161">```bash</text>
+  <text x="30" y="102" class="mono"><tspan fill="#6796e6">nix</tspan><tspan fill="#cccccc"> build .#nixosConfigurations.gateway \</tspan></text>
+  <text x="30" y="120" class="mono" fill="#9d9d9d">  --option substitute false -L</text>
+  <text x="18" y="138" class="mono" fill="#616161">```</text>
+
+  <text x="18" y="162" class="mono" fill="#616161">```bash</text>
+  <text x="30" y="180" class="mono"><tspan fill="#6796e6">nix</tspan><tspan fill="#cccccc"> path-info -r ./result | tail -n 10</tspan></text>
+  <text x="18" y="198" class="mono" fill="#616161">```</text>
+
+  <!-- Minimal clickable pills under assistant reply -->
+  <rect x="18" y="214" width="68" height="22" rx="3" fill="#282828"/>
+  <text x="25" y="229" class="mono" fill="#16a085">copy #1</text>
+
+  <rect x="92" y="214" width="68" height="22" rx="3" fill="#282828"/>
+  <text x="99" y="229" class="mono" fill="#c79a3a">term #1</text>
+
+  <rect x="174" y="214" width="68" height="22" rx="3" fill="#282828"/>
+  <text x="181" y="229" class="mono" fill="#16a085">copy #2</text>
+
+  <rect x="248" y="214" width="68" height="22" rx="3" fill="#282828"/>
+  <text x="255" y="229" class="mono" fill="#c79a3a">term #2</text>
+
+  <!-- Right side: Alt+C session history overlay -->
+  <rect x="414" y="42" width="392" height="240" rx="5" fill="#1c1c1c" stroke="#16a085" stroke-width="1.2"/>
+  <rect x="426" y="34" width="152" height="16" fill="#1c1c1c"/>
+  <text x="430" y="46" class="mono" fill="#16a085">Code Blocks (3/3)</text>
+
+  <text x="428" y="66" class="mono sm" fill="#808080">type to filter · 1-9/enter copy · tab term</text>
+  <line x1="414" y1="76" x2="806" y2="76" stroke="#303030"/>
+
+  <!-- Selected item -->
+  <rect x="420" y="84" width="380" height="24" rx="3" fill="#192e2a"/>
+  <text x="428" y="100" class="mono"><tspan fill="#16a085">▸ [1] </tspan><tspan fill="#cccccc">nix build .#nixosConfig…</tspan></text>
+  <text x="690" y="100" class="mono sm" fill="#9d9d9d">bash · 2L · latest</text>
+
+  <text x="428" y="124" class="mono"><tspan fill="#9d9d9d">  [2] </tspan><tspan fill="#808080">nix path-info -r ./res…</tspan></text>
+  <text x="690" y="124" class="mono sm" fill="#616161">bash · 1L · latest</text>
+
+  <text x="428" y="148" class="mono"><tspan fill="#9d9d9d">  [3] </tspan><tspan fill="#808080">clan ssh gateway -c sy…</tspan></text>
+  <text x="690" y="148" class="mono sm" fill="#616161">bash · 1L · 2m ago</text>
+
+  <line x1="414" y1="164" x2="806" y2="164" stroke="#303030"/>
+  <text x="428" y="186" class="mono sm" fill="#cccccc">nix build .#nixosConfigurations.gateway \</text>
+  <text x="428" y="204" class="mono sm" fill="#9d9d9d">  --option substitute false -L</text>
+
+  <!-- Editor & Footer -->
+  <line x1="0" y1="294" x2="820" y2="294" stroke="#383838"/>
+  <text x="14" y="314" class="mono" fill="#616161">&gt; _</text>
+</svg>

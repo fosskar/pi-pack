@@ -16,6 +16,7 @@ export function createMockPi() {
   const tools = new Map<string, RegisteredTool>();
   const shortcuts = new Map<string, { handler: Handler }>();
   const messageRenderers = new Map<string, Handler>();
+  const entryRenderers = new Map<string, Handler>();
   const sentMessages: unknown[] = [];
   const sentUserMessages: unknown[] = [];
   const entries: unknown[] = [];
@@ -37,6 +38,9 @@ export function createMockPi() {
     },
     registerMessageRenderer(type: string, renderer: Handler) {
       messageRenderers.set(type, renderer);
+    },
+    registerEntryRenderer(type: string, renderer: Handler) {
+      entryRenderers.set(type, renderer);
     },
     appendEntry(type: string, data: unknown) {
       entries.push({ type, data });
@@ -61,6 +65,7 @@ export function createMockPi() {
     tools,
     shortcuts,
     messageRenderers,
+    entryRenderers,
     sentMessages,
     sentUserMessages,
     entries,
