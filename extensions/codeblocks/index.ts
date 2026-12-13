@@ -53,6 +53,7 @@ interface ThemeLike {
   bg?: (color: any, text: string) => string;
   bold?: (text: string) => string;
   style?: (text: string, opts: Record<string, any>) => string;
+  colors?: Record<string, any>;
 }
 
 interface MouseEventLike {
@@ -69,6 +70,8 @@ interface TuiLike {
 }
 
 const PILL_FLASH_MS = 1_200;
+const PILL_LEFT = "\uE0B6";
+const PILL_RIGHT = "\uE0B4";
 
 function summarizeCode(code: string): string {
   const first =
@@ -215,15 +218,20 @@ function writeOsc52(text: string): void {
 
 function stylePill(
   theme: ThemeLike,
-  label: string,
+  innerLabel: string,
   fg: "accent" | "warning" | "success",
-  bg: "customMessageBg" | "toolSuccessBg" = "customMessageBg",
+  bg: "userMessageBg" | "toolSuccessBg" = "userMessageBg",
 ): string {
-  if (typeof theme.style === "function") {
-    return theme.style(label, { fg, bg });
+  if (typeof theme.style === "function" && theme.colors?.[bg] !== undefined) {
+    const capColor = theme.colors[bg];
+    const leftCap = theme.style(PILL_LEFT, { fg: capColor });
+    const body = theme.style(innerLabel, { fg, bg });
+    const rightCap = theme.style(PILL_RIGHT, { fg: capColor });
+    return `${leftCap}${body}${rightCap}`;
   }
-  const colored = theme.fg(fg, label);
-  return typeof theme.bg === "function" ? theme.bg(bg, colored) : colored;
+  const colored = theme.fg(fg, innerLabel);
+  const body = typeof theme.bg === "function" ? theme.bg(bg, colored) : colored;
+  return `${theme.fg(bg, PILL_LEFT)}${body}${theme.fg(bg, PILL_RIGHT)}`;
 }
 
 export function createPillsComponent(
@@ -303,14 +311,13 @@ export function createPillsComponent(
         const suffix = single ? "" : ` #${block.index}`;
         const copyFlashing =
           activeFlash?.action === "copy" && activeFlash.index === block.index;
-        const copyRaw = copyFlashing
-          ? ` ✓ copied${suffix} `
-          : ` copy${suffix} `;
+        const copyInner = copyFlashing ? `✓ copied${suffix}` : `copy${suffix}`;
+        const copyRaw = `${PILL_LEFT}${copyInner}${PILL_RIGHT}`;
         pushToken(
           copyRaw,
           copyFlashing
-            ? stylePill(theme, copyRaw, "success", "toolSuccessBg")
-            : stylePill(theme, copyRaw, "accent"),
+            ? stylePill(theme, copyInner, "success", "toolSuccessBg")
+            : stylePill(theme, copyInner, "accent"),
           "copy",
           block,
           i === 0 ? 0 : 2,
@@ -319,14 +326,15 @@ export function createPillsComponent(
         if (herdrEnabled) {
           const termFlashing =
             activeFlash?.action === "term" && activeFlash.index === block.index;
-          const termRaw = termFlashing
-            ? ` ✓ staged${suffix} `
-            : ` term${suffix} `;
+          const termInner = termFlashing
+            ? `✓ staged${suffix}`
+            : `term${suffix}`;
+          const termRaw = `${PILL_LEFT}${termInner}${PILL_RIGHT}`;
           pushToken(
             termRaw,
             termFlashing
-              ? stylePill(theme, termRaw, "success", "toolSuccessBg")
-              : stylePill(theme, termRaw, "warning"),
+              ? stylePill(theme, termInner, "success", "toolSuccessBg")
+              : stylePill(theme, termInner, "warning"),
             "term",
             block,
             1,

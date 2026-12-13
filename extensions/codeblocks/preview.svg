@@ -28,17 +28,17 @@
   <text x="18" y="198" class="mono" fill="#616161">```</text>
 
   <!-- Minimal clickable pills under assistant reply -->
-  <rect x="18" y="214" width="68" height="22" rx="3" fill="#282828"/>
-  <text x="25" y="229" class="mono" fill="#16a085">copy #1</text>
+  <rect x="18" y="214" width="68" height="22" rx="11" fill="#303030"/>
+  <text x="27" y="229" class="mono" fill="#16a085">copy #1</text>
 
-  <rect x="92" y="214" width="68" height="22" rx="3" fill="#282828"/>
-  <text x="99" y="229" class="mono" fill="#c79a3a">term #1</text>
+  <rect x="92" y="214" width="68" height="22" rx="11" fill="#303030"/>
+  <text x="101" y="229" class="mono" fill="#c79a3a">term #1</text>
 
-  <rect x="174" y="214" width="68" height="22" rx="3" fill="#282828"/>
-  <text x="181" y="229" class="mono" fill="#16a085">copy #2</text>
+  <rect x="174" y="214" width="68" height="22" rx="11" fill="#303030"/>
+  <text x="183" y="229" class="mono" fill="#16a085">copy #2</text>
 
-  <rect x="248" y="214" width="68" height="22" rx="3" fill="#282828"/>
-  <text x="255" y="229" class="mono" fill="#c79a3a">term #2</text>
+  <rect x="248" y="214" width="68" height="22" rx="11" fill="#303030"/>
+  <text x="257" y="229" class="mono" fill="#c79a3a">term #2</text>
 
   <!-- Right side: Alt+C session history overlay -->
   <rect x="414" y="42" width="392" height="240" rx="5" fill="#1c1c1c" stroke="#16a085" stroke-width="1.2"/>

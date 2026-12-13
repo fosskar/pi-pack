@@ -192,14 +192,37 @@ export default async function (): Promise<void> {
     ],
   );
 
-  // 3. Pill layout: single-block omits #1; multi-block numbers #1/#2; click flashes pill
+  // 3. Pill layout: rounded Powerline caps, single-block omits #1, click flashes pill
   const singlePills = createPillsComponent(
     [extracted[0]],
     { fg: (_c: string, t: string) => t },
     true,
     () => {},
   );
-  assert.deepEqual(singlePills.render(40), ["  copy   term "]);
+  assert.deepEqual(singlePills.render(40), [
+    " \uE0B6copy\uE0B4 \uE0B6term\uE0B4",
+  ]);
+
+  const styleCalls: Array<[string, Record<string, unknown>]> = [];
+  const styledSingle = createPillsComponent(
+    [extracted[0]],
+    {
+      fg: (_c: string, t: string) => t,
+      colors: { userMessageBg: "#303030", toolSuccessBg: "#1E3927" },
+      style: (t: string, opts: Record<string, unknown>) => {
+        styleCalls.push([t, opts]);
+        return t;
+      },
+    },
+    false,
+    () => {},
+  );
+  styledSingle.render(40);
+  assert.deepEqual(styleCalls, [
+    ["\uE0B6", { fg: "#303030" }],
+    ["copy", { fg: "accent", bg: "userMessageBg" }],
+    ["\uE0B4", { fg: "#303030" }],
+  ]);
 
   const clicked: Array<[string, number]> = [];
   const pills = createPillsComponent(
@@ -211,8 +234,8 @@ export default async function (): Promise<void> {
 
   const narrowLines = pills.render(24);
   assert.equal(narrowLines.length, 2);
-  assert.equal(narrowLines[0], "  copy #1   term #1 ");
-  assert.equal(narrowLines[1], "  copy #2   term #2 ");
+  assert.equal(narrowLines[0], " \uE0B6copy #1\uE0B4 \uE0B6term #1\uE0B4");
+  assert.equal(narrowLines[1], " \uE0B6copy #2\uE0B4 \uE0B6term #2\uE0B4");
 
   assert.deepEqual(
     pills.handleMouse({ type: "press", button: "left", x: 3, y: 0 }),
@@ -222,7 +245,10 @@ export default async function (): Promise<void> {
     pills.handleMouse({ type: "click", button: "left", x: 3, y: 0 }),
     { handled: true, render: true },
   );
-  assert.equal(pills.render(28)[0], "  ✓ copied #1   term #1 ");
+  assert.equal(
+    pills.render(28)[0],
+    " \uE0B6✓ copied #1\uE0B4 \uE0B6term #1\uE0B4",
+  );
 
   assert.deepEqual(
     pills.handleMouse({ type: "click", button: "left", x: 17, y: 0 }),
