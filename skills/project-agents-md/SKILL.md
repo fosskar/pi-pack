@@ -7,18 +7,18 @@ description: Create, rewrite, or audit a project's AGENTS.md. Use when the user 
 
 Pick the branch by user intent and whether `AGENTS.md` exists at the repo root:
 
-- **Explicit `bootstrap`** (such as `/skill:project-agents-md bootstrap` or a request to start fresh) or **no `AGENTS.md`** -> [Bootstrap](#bootstrap): generate a project playbook from the codebase. When bootstrapping over an existing `AGENTS.md`, carry over recorded decisions, rejections, and non-obvious sharp edges unless the user asks to drop them.
+- **Explicit `bootstrap`** (such as `/skill:project-agents-md bootstrap` or a request to start fresh) or **no `AGENTS.md`** -> [Bootstrap](#bootstrap): generate project instructions from the codebase. When bootstrapping over an existing `AGENTS.md`, carry over recorded decisions, rejections, and non-obvious sharp edges unless the user asks to drop them.
 - **Existing `AGENTS.md` without `bootstrap`** -> [Audit](#audit): verify and patch surgically. Regenerating an existing file during an audit is never an option because hand-maintained rules and recorded decisions cannot be rediscovered from code.
 
 ## Bootstrap
 
-Scan the repository across its main areas (core source, tests, build/config files, scripts, and `docs/`) using parallel reads or subagents if available, then synthesize a project playbook at the repo root.
+Scan the repository across its main areas (core source, tests, build/config files, scripts, and `docs/`) using parallel reads or subagents if available, then synthesize `AGENTS.md` at the repo root with `# <repo>` as the H1 heading.
 
 Organize the file into short topical `##` sections named after the repo's real concerns (such as `rules`, `architecture` with source routing, 1 to 3 sections for the repo's key subsystems or workflows, `verification`, and `sharp edges`). Avoid both generic `# Repository Guidelines` boilerplate and one flat catch-all list.
 
 Directives:
 
-- Write a practical playbook for a coding agent landing cold in this repo, covering how the pieces fit together, where changes belong, domain rules, exact build/test/lint/format commands, and non-obvious sharp edges.
+- Write a practical reference for a coding agent landing cold in this repo, covering how the pieces fit together, where changes belong, domain rules, exact build/test/lint/format commands, and non-obvious sharp edges.
 - Keep one fact per bullet (short, scannable lines rather than multi-sentence paragraph bullets).
 - Use concrete paths, commands, option names, and naming patterns.
 - Skip what is already obvious from a glance at the code, `README.md` duplication, and prose for formatting rules a linter already enforces (give the formatter command instead).
