@@ -54,7 +54,7 @@
           installPhase = ''
             runHook preInstall
             mkdir -p $out/share/pi-pack
-            cp -r README.md LICENSE skills prompts extensions themes $out/share/pi-pack/
+            cp -r README.md LICENSE assets skills prompts extensions themes $out/share/pi-pack/
             runHook postInstall
           '';
 

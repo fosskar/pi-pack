@@ -64,6 +64,10 @@ Home Manager can deploy one skill for another agent:
 | [sketch](extensions/sketch/)                   | Open a browser sketch pad and send the result as image input. Requires a browser on the machine that runs Pi.                                               | `/sketch`                                                                     |
 | [statusline](extensions/statusline/)           | Compact single-line TUI footer with model, Nerd Font context ring, subscription rate limits (`anthropic`/`openai-codex`), and project name.                 | `/statusline`                                                                 |
 
+[![codeblocks preview](extensions/codeblocks/preview.svg)](extensions/codeblocks/)
+
+[![statusline preview](extensions/statusline/preview.svg)](extensions/statusline/)
+
 ### Prompts
 
 | prompt                          | description                                                                                       | commands            |
@@ -99,6 +103,12 @@ Set `"theme": "<name>"` in `settings.json`.
 | [grey-teal](themes/grey-teal.json)   | A dark grey theme with teal accents.     |
 | [pi-jade](themes/pi-jade.json)       | A pale grey theme with jade accents.     |
 | [pi-pi](themes/pi-pi.json)           | A dark grey theme in the Pi logo colors. |
+
+| [grey-amber](themes/grey-amber.json)                                          | [grey-teal](themes/grey-teal.json)                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [![grey-amber preview](assets/themes/grey-amber.svg)](themes/grey-amber.json) | [![grey-teal preview](assets/themes/grey-teal.svg)](themes/grey-teal.json) |
+| **[pi-jade](themes/pi-jade.json)**                                            | **[pi-pi](themes/pi-pi.json)**                                             |
+| [![pi-jade preview](assets/themes/pi-jade.svg)](themes/pi-jade.json)          | [![pi-pi preview](assets/themes/pi-pi.svg)](themes/pi-pi.json)             |
 
 ## Develop
 

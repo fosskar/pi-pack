@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 226" width="400" height="226" role="img" aria-label="grey-amber theme preview">
+  <defs>
+    <style>
+      .mono { font-family: "JetBrains Mono", "Fira Code", "Iosevka", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+      .sm { font-size: 10.5px; }
+    </style>
+  </defs>
+  <rect width="400" height="226" rx="7" fill="#1a1a1a" stroke="#303030" stroke-width="1"/>
+  <rect width="400" height="24" rx="7" fill="#141414"/>
+  <rect y="17" width="400" height="7" fill="#141414"/>
+  <line x1="0" y1="24" x2="400" y2="24" stroke="#2a2a2a"/>
+  <text x="12" y="16" class="mono sm" fill="#c88a30">grey-amber</text>
+  <circle cx="342" cy="12" r="4" fill="#c88a30"/>
+  <circle cx="356" cy="12" r="4" fill="#4fc3f7"/>
+  <circle cx="370" cy="12" r="4" fill="#a6e3a1"/>
+  <circle cx="384" cy="12" r="4" fill="#cba6f7"/>
+
+  <!-- User message -->
+  <rect x="10" y="32" width="380" height="22" rx="3" fill="#303030"/>
+  <text x="18" y="47" class="mono" fill="#e0e0e0">expose metrics on port 9100</text>
+
+  <!-- Heading + inline code -->
+  <text x="14" y="72" class="mono"><tspan fill="#4fc3f7" font-weight="600">## NixOS module </tspan><tspan fill="#a0a0a0">with </tspan><tspan fill="#4fc3f7">openFirewall</tspan></text>
+
+  <!-- Syntax highlighted code block -->
+  <text x="14" y="92" class="mono" fill="#616161">```nix</text>
+  <text x="22" y="108" class="mono"><tspan fill="#cba6f7">let</tspan><tspan fill="#e0e0e0"> port = </tspan><tspan fill="#c88a30">9100</tspan><tspan fill="#a0a0a0">; </tspan><tspan fill="#cba6f7">in</tspan><tspan fill="#e0e0e0"> { host = </tspan><tspan fill="#a6e3a1">"0.0.0.0"</tspan><tspan fill="#e0e0e0">; }</tspan></text>
+  <text x="14" y="124" class="mono" fill="#616161">```</text>
+
+  <!-- Tool diff surface -->
+  <rect x="10" y="134" width="380" height="38" rx="3" fill="#1e3927"/>
+  <text x="18" y="149" class="mono sm"><tspan fill="#c88a30">edit</tspan><tspan fill="#a0a0a0"> modules/metrics.nix</tspan></text>
+  <text x="18" y="164" class="mono sm"><tspan fill="#ff6c5a">- open = true;</tspan><tspan fill="#a0a0a0">   </tspan><tspan fill="#a6e3a1">+ openFirewall = false;</tspan></text>
+
+  <!-- Editor & statusline -->
+  <line x1="0" y1="182" x2="400" y2="182" stroke="#616161"/>
+  <text x="12" y="197" class="mono" fill="#616161">&gt; _</text>
+  <line x1="0" y1="204" x2="400" y2="204" stroke="#616161"/>
+  <text x="12" y="219" class="mono sm"><tspan fill="#e0e0e0">claude-opus-5-5</tspan><tspan fill="#808080"> · med · </tspan><tspan fill="#a6e3a1">●</tspan><tspan fill="#808080"> 120k/1.0M</tspan></text>
+  <text x="302" y="219" class="mono sm"><tspan fill="#a0a0a0">pi-pack </tspan><tspan fill="#c88a30">main</tspan></text>
+</svg>
