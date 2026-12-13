@@ -28,7 +28,7 @@
   </text>
 
   <!-- Right: repo basename + branch · direnv · permission-gate shield -->
-  <text x="614" y="73" class="mono">
+  <text x="785" y="73" text-anchor="end" class="mono">
     <tspan fill="#9d9d9d">nixfiles </tspan>
     <tspan fill="#16a085">main</tspan>
     <tspan fill="#808080"> · </tspan>

@@ -51,22 +51,18 @@ Home Manager can deploy one skill for another agent:
 
 ### Extensions
 
-| extension                                      | description                                                                                                                                                 | commands                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [clipboard](extensions/clipboard/)             | Copy generated text through OSC52. Requires a terminal that accepts OSC52 clipboard writes.                                                                 |                                                                               |
-| [codeblocks](extensions/codeblocks/)           | Clickable `copy #N` / Herdr `term #N` pills under replies with code blocks and `Alt+C` searchable session code-block history.                               | `/codeblocks`                                                                 |
-| [direnv](extensions/direnv/)                   | Load `direnv` environment variables on session start and watch tracked files for changes.                                                                   | `/direnv`                                                                     |
-| [fetch](extensions/fetch/)                     | Fetch web pages, PDFs, and APIs over HTTP (`curl_cffi` + `trafilatura` + `pymupdf` + `Accept: text/markdown`, with raw HTTP fallback).                      |                                                                               |
-| [llm-wiki](extensions/llm-wiki/)               | Safely operate an existing Git-backed wiki without GitHub APIs. Requires `git` in `PATH` and a Git repository named `llm-wiki`. pi-pack does not create it. | `/wiki-capture`, `/wiki-query`, `/wiki-observe`, `/wiki-lint`, `/wiki-status` |
-| [oracle](extensions/oracle/)                   | Ask a second model to review, critique, or challenge a conclusion. Requires a second configured model provider.                                             | `/oracle`                                                                     |
-| [permission-gate](extensions/permission-gate/) | Lightweight `rtk`-aware `bash` command blocklist and confirmation guard.                                                                                    | `/gate`                                                                       |
-| [pi-to-PI](extensions/pi-to-PI/)               | Rewrite standalone `pi` to `PI` in the system prompt for Anthropic models.                                                                                  |                                                                               |
-| [sketch](extensions/sketch/)                   | Open a browser sketch pad and send the result as image input. Requires a browser on the machine that runs Pi.                                               | `/sketch`                                                                     |
-| [statusline](extensions/statusline/)           | Compact single-line TUI footer with model, Nerd Font context ring, subscription rate limits (`anthropic`/`openai-codex`), and project name.                 | `/statusline`                                                                 |
-
-[![codeblocks preview](extensions/codeblocks/preview.svg)](extensions/codeblocks/)
-
-[![statusline preview](extensions/statusline/preview.svg)](extensions/statusline/)
+| extension                                      | description                                                                                                                                                                                                                       | commands                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [clipboard](extensions/clipboard/)             | Copy generated text through OSC52. Requires a terminal that accepts OSC52 clipboard writes.                                                                                                                                       |                                                                               |
+| [codeblocks](extensions/codeblocks/)           | Clickable `copy #N` / Herdr `term #N` pills under replies with code blocks and `Alt+C` searchable session code-block history.<br><img src="extensions/codeblocks/preview.svg" width="380" alt="codeblocks preview">               | `/codeblocks`                                                                 |
+| [direnv](extensions/direnv/)                   | Load `direnv` environment variables on session start and watch tracked files for changes.                                                                                                                                         | `/direnv`                                                                     |
+| [fetch](extensions/fetch/)                     | Fetch web pages, PDFs, and APIs over HTTP (`curl_cffi` + `trafilatura` + `pymupdf` + `Accept: text/markdown`, with raw HTTP fallback).                                                                                            |                                                                               |
+| [llm-wiki](extensions/llm-wiki/)               | Safely operate an existing Git-backed wiki without GitHub APIs. Requires `git` in `PATH` and a Git repository named `llm-wiki`. pi-pack does not create it.                                                                       | `/wiki-capture`, `/wiki-query`, `/wiki-observe`, `/wiki-lint`, `/wiki-status` |
+| [oracle](extensions/oracle/)                   | Ask a second model to review, critique, or challenge a conclusion. Requires a second configured model provider.                                                                                                                   | `/oracle`                                                                     |
+| [permission-gate](extensions/permission-gate/) | Lightweight `rtk`-aware `bash` command blocklist and confirmation guard.                                                                                                                                                          | `/gate`                                                                       |
+| [pi-to-PI](extensions/pi-to-PI/)               | Rewrite standalone `pi` to `PI` in the system prompt for Anthropic models.                                                                                                                                                        |                                                                               |
+| [sketch](extensions/sketch/)                   | Open a browser sketch pad and send the result as image input. Requires a browser on the machine that runs Pi.                                                                                                                     | `/sketch`                                                                     |
+| [statusline](extensions/statusline/)           | Compact single-line TUI footer with model, Nerd Font context ring, subscription rate limits (`anthropic`/`openai-codex`), and project name.<br><img src="extensions/statusline/preview.svg" width="380" alt="statusline preview"> | `/statusline`                                                                 |
 
 ### Prompts
 
@@ -97,18 +93,11 @@ Home Manager can deploy one skill for another agent:
 
 Set `"theme": "<name>"` in `settings.json`.
 
-| theme                                | description                              |
-| ------------------------------------ | ---------------------------------------- |
-| [grey-amber](themes/grey-amber.json) | A dark grey theme with amber accents.    |
-| [grey-teal](themes/grey-teal.json)   | A dark grey theme with teal accents.     |
-| [pi-jade](themes/pi-jade.json)       | A pale grey theme with jade accents.     |
-| [pi-pi](themes/pi-pi.json)           | A dark grey theme in the Pi logo colors. |
-
-| [grey-amber](themes/grey-amber.json)                                          | [grey-teal](themes/grey-teal.json)                                         |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [![grey-amber preview](assets/themes/grey-amber.svg)](themes/grey-amber.json) | [![grey-teal preview](assets/themes/grey-teal.svg)](themes/grey-teal.json) |
-| **[pi-jade](themes/pi-jade.json)**                                            | **[pi-pi](themes/pi-pi.json)**                                             |
-| [![pi-jade preview](assets/themes/pi-jade.svg)](themes/pi-jade.json)          | [![pi-pi preview](assets/themes/pi-pi.svg)](themes/pi-pi.json)             |
+| [grey-amber](themes/grey-amber.json)                | [grey-teal](themes/grey-teal.json)                |
+| :-------------------------------------------------- | :------------------------------------------------ |
+| ![grey-amber preview](assets/themes/grey-amber.svg) | ![grey-teal preview](assets/themes/grey-teal.svg) |
+| **[pi-jade](themes/pi-jade.json)**                  | **[pi-pi](themes/pi-pi.json)**                    |
+| ![pi-jade preview](assets/themes/pi-jade.svg)       | ![pi-pi preview](assets/themes/pi-pi.svg)         |
 
 ## Develop
 

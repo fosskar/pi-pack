@@ -51,13 +51,13 @@
   <!-- Selected item -->
   <rect x="420" y="84" width="380" height="24" rx="3" fill="#192e2a"/>
   <text x="428" y="100" class="mono"><tspan fill="#16a085">▸ [1] </tspan><tspan fill="#cccccc">nix build .#nixosConfig…</tspan></text>
-  <text x="690" y="100" class="mono sm" fill="#9d9d9d">bash · 2L · latest</text>
+  <text x="794" y="100" text-anchor="end" class="mono sm" fill="#9d9d9d">bash · 2L · latest</text>
 
   <text x="428" y="124" class="mono"><tspan fill="#9d9d9d">  [2] </tspan><tspan fill="#808080">nix path-info -r ./res…</tspan></text>
-  <text x="690" y="124" class="mono sm" fill="#616161">bash · 1L · latest</text>
+  <text x="794" y="124" text-anchor="end" class="mono sm" fill="#616161">bash · 1L · latest</text>
 
   <text x="428" y="148" class="mono"><tspan fill="#9d9d9d">  [3] </tspan><tspan fill="#808080">clan ssh gateway -c sy…</tspan></text>
-  <text x="690" y="148" class="mono sm" fill="#616161">bash · 1L · 2m ago</text>
+  <text x="794" y="148" text-anchor="end" class="mono sm" fill="#616161">bash · 1L · 2m ago</text>
 
   <line x1="414" y1="164" x2="806" y2="164" stroke="#303030"/>
   <text x="428" y="186" class="mono sm" fill="#cccccc">nix build .#nixosConfigurations.gateway \</text>
