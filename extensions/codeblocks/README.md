@@ -6,7 +6,7 @@ Copy unwrapped fenced code blocks or stage them into a Herdr shell terminal with
 
 ## Interface
 
-- **Under-reply pills**: appends clickable `copy #1` pills below assistant replies that contain fenced code blocks. Inside Herdr (`HC_TERMINAL_SOCKET` or `HC_SOCKET` set), adds `term #1` pills next to each copy pill.
+- **Under-reply pills**: appends clickable `copy` pills (`copy #1`, `copy #2` when a reply has multiple blocks) below assistant replies that contain fenced code blocks. Inside Herdr (`HC_TERMINAL_SOCKET` or `HC_SOCKET` set), adds matching `term` pills. Clicking flips the pill to `✓ copied` or `✓ staged` and triggers Pi's top-right flash toast.
 - **Shortcut**: `Alt+C` opens a searchable overlay of all fenced code blocks on the active session branch (newest reply first).
   - Type to filter by content or language (`Backspace` deletes, `Ctrl+U` clears).
   - Keys `1` through `9` (when filter is empty), `Enter`, or clicking a row copy the selected block.

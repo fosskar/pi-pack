@@ -63,6 +63,13 @@ interface MouseEventLike {
   wheelDelta?: number;
 }
 
+interface TuiLike {
+  flash?: (message: string, durationMs?: number) => void;
+  requestRender?: () => void;
+}
+
+const PILL_FLASH_MS = 1_200;
+
 function summarizeCode(code: string): string {
   const first =
     code
@@ -209,15 +216,14 @@ function writeOsc52(text: string): void {
 function stylePill(
   theme: ThemeLike,
   label: string,
-  fg: "accent" | "warning",
+  fg: "accent" | "warning" | "success",
+  bg: "customMessageBg" | "toolSuccessBg" = "customMessageBg",
 ): string {
   if (typeof theme.style === "function") {
-    return theme.style(label, { fg, bg: "customMessageBg" });
+    return theme.style(label, { fg, bg });
   }
   const colored = theme.fg(fg, label);
-  return typeof theme.bg === "function"
-    ? theme.bg("customMessageBg", colored)
-    : colored;
+  return typeof theme.bg === "function" ? theme.bg(bg, colored) : colored;
 }
 
 export function createPillsComponent(
@@ -225,16 +231,29 @@ export function createPillsComponent(
   theme: ThemeLike,
   herdrEnabled: boolean,
   onAction: (action: "copy" | "term", block: CodeBlock) => void,
+  requestRender?: () => void,
 ) {
   let cachedWidth: number | undefined;
   let cachedLines: string[] | undefined;
   let hitRegions: HitRegion[] = [];
+  let activeFlash: { action: "copy" | "term"; index: number } | null = null;
+  let flashTimer: ReturnType<typeof setTimeout> | null = null;
+  const single = blocks.length === 1;
+
+  const clearRenderCache = () => {
+    cachedWidth = undefined;
+    cachedLines = undefined;
+  };
 
   return {
+    dispose() {
+      if (flashTimer) {
+        clearTimeout(flashTimer);
+        flashTimer = null;
+      }
+    },
     invalidate() {
-      cachedWidth = undefined;
-      cachedLines = undefined;
-      hitRegions = [];
+      clearRenderCache();
     },
     render(width: number): string[] {
       if (cachedLines && cachedWidth === width) return cachedLines;
@@ -281,20 +300,33 @@ export function createPillsComponent(
 
       for (let i = 0; i < blocks.length; i++) {
         const block = blocks[i];
-        const copyRaw = ` copy #${block.index} `;
+        const suffix = single ? "" : ` #${block.index}`;
+        const copyFlashing =
+          activeFlash?.action === "copy" && activeFlash.index === block.index;
+        const copyRaw = copyFlashing
+          ? ` ✓ copied${suffix} `
+          : ` copy${suffix} `;
         pushToken(
           copyRaw,
-          stylePill(theme, copyRaw, "accent"),
+          copyFlashing
+            ? stylePill(theme, copyRaw, "success", "toolSuccessBg")
+            : stylePill(theme, copyRaw, "accent"),
           "copy",
           block,
           i === 0 ? 0 : 2,
         );
 
         if (herdrEnabled) {
-          const termRaw = ` term #${block.index} `;
+          const termFlashing =
+            activeFlash?.action === "term" && activeFlash.index === block.index;
+          const termRaw = termFlashing
+            ? ` ✓ staged${suffix} `
+            : ` term${suffix} `;
           pushToken(
             termRaw,
-            stylePill(theme, termRaw, "warning"),
+            termFlashing
+              ? stylePill(theme, termRaw, "success", "toolSuccessBg")
+              : stylePill(theme, termRaw, "warning"),
             "term",
             block,
             1,
@@ -310,7 +342,6 @@ export function createPillsComponent(
       return lines;
     },
     handleMouse(event: MouseEventLike) {
-      if (event.type !== "click") return undefined;
       if (
         event.button !== undefined &&
         event.button !== "left" &&
@@ -322,14 +353,72 @@ export function createPillsComponent(
         (r) => r.row === event.y && event.x >= r.startCol && event.x < r.endCol,
       );
       if (!hit) return undefined;
-      onAction(hit.action, hit.block);
-      return { handled: true };
+
+      if (event.type === "press") {
+        return { handled: true, render: false };
+      }
+
+      if (event.type === "click") {
+        if (flashTimer) clearTimeout(flashTimer);
+        activeFlash = { action: hit.action, index: hit.block.index };
+        clearRenderCache();
+        flashTimer = setTimeout(() => {
+          flashTimer = null;
+          activeFlash = null;
+          clearRenderCache();
+          requestRender?.();
+        }, PILL_FLASH_MS);
+        flashTimer.unref?.();
+
+        onAction(hit.action, hit.block);
+        return { handled: true, render: true };
+      }
+
+      return undefined;
     },
   };
 }
 
 export default function (pi: ExtensionAPI) {
   let activeCtx: ExtensionContext | null = null;
+  let activeTui: TuiLike | null = null;
+
+  function captureTui(ctx: ExtensionContext | null): void {
+    activeCtx = ctx;
+    if (!ctx || ctx.mode !== "tui" || !ctx.hasUI) return;
+    if (activeTui || typeof ctx.ui?.setWidget !== "function") return;
+    try {
+      ctx.ui.setWidget(
+        "__codeblocks_tui",
+        (tui) => {
+          activeTui = tui as TuiLike;
+          return { render: () => [], invalidate: () => {} };
+        },
+        { placement: "belowEditor" },
+      );
+      ctx.ui.setWidget("__codeblocks_tui", undefined, {
+        placement: "belowEditor",
+      });
+    } catch {
+      // Widget factories are unavailable in headless mocks.
+    }
+  }
+
+  function showToast(
+    flashMessage: string,
+    notifyMessage: string,
+    level: "info" | "warning" | "error",
+    ctx: ExtensionContext | null,
+  ): void {
+    captureTui(ctx);
+    if (level === "info" && typeof activeTui?.flash === "function") {
+      activeTui.flash(flashMessage);
+      return;
+    }
+    if (ctx?.hasUI) {
+      ctx.ui.notify(notifyMessage, level);
+    }
+  }
 
   async function copyCodeBlock(
     code: string,
@@ -343,12 +432,9 @@ export default function (pi: ExtensionAPI) {
       // OSC52 was already written to the active terminal stream.
     }
     const lineCount = code.split("\n").length;
-    if (ctx?.hasUI) {
-      ctx.ui.notify(
-        `copied ${label} (${lineCount} ${lineCount === 1 ? "line" : "lines"})`,
-        "info",
-      );
-    }
+    const flashText = label ? `Copied ${label}!` : "Copied!";
+    const notifyText = `copied${label ? ` ${label}` : ""} (${lineCount} ${lineCount === 1 ? "line" : "lines"})`;
+    showToast(flashText, notifyText, "info", ctx);
   }
 
   async function stageCodeBlockInHerdr(
@@ -358,9 +444,12 @@ export default function (pi: ExtensionAPI) {
   ): Promise<void> {
     const socketPath = getHerdrSocketPath();
     if (!socketPath) {
-      if (ctx?.hasUI) {
-        ctx.ui.notify("herdr socket not available", "warning");
-      }
+      showToast(
+        "Herdr unavailable",
+        "herdr socket not available",
+        "warning",
+        ctx,
+      );
       return;
     }
 
@@ -368,10 +457,8 @@ export default function (pi: ExtensionAPI) {
     try {
       terminals = await listHerdrTerminals(socketPath);
     } catch (err) {
-      if (ctx?.hasUI) {
-        const msg = err instanceof Error ? err.message : String(err);
-        ctx.ui.notify(`herdr list failed: ${msg}`, "error");
-      }
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast("Herdr error", `herdr list failed: ${msg}`, "error", ctx);
       return;
     }
 
@@ -381,9 +468,12 @@ export default function (pi: ExtensionAPI) {
     );
 
     if (candidates.length === 0) {
-      if (ctx?.hasUI) {
-        ctx.ui.notify("no live shell terminal found in herdr", "warning");
-      }
+      showToast(
+        "No shell found",
+        "no live shell terminal found in herdr",
+        "warning",
+        ctx,
+      );
       return;
     }
 
@@ -392,9 +482,10 @@ export default function (pi: ExtensionAPI) {
       if (candidates.length === 1 && !ctx?.hasUI) {
         target = candidates[0];
       } else if (ctx?.hasUI) {
+        const promptLabel = label ? ` ${label}` : "";
         const choices = candidates.map((t) => formatHerdrTerminalChoice(t));
         const selected = await ctx.ui.select(
-          `Stage ${label} in Herdr terminal:`,
+          `Stage${promptLabel} in Herdr terminal:`,
           choices,
         );
         if (!selected) return;
@@ -412,17 +503,17 @@ export default function (pi: ExtensionAPI) {
         code,
         process.env.HC_TERMINAL_ID,
       );
-      if (ctx?.hasUI) {
-        ctx.ui.notify(
-          `staged ${label} -> ${target.address} (${terminalProgramName(target)})`,
-          "info",
-        );
-      }
+      const tag = label ? ` ${label}` : "";
+      const prog = terminalProgramName(target);
+      showToast(
+        `Staged${tag} -> ${target.address} (${prog})`,
+        `staged${tag} -> ${target.address} (${prog})`,
+        "info",
+        ctx,
+      );
     } catch (err) {
-      if (ctx?.hasUI) {
-        const msg = err instanceof Error ? err.message : String(err);
-        ctx.ui.notify(`herdr stage failed: ${msg}`, "error");
-      }
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast("Stage failed", `herdr stage failed: ${msg}`, "error", ctx);
     }
   }
 
@@ -439,7 +530,12 @@ export default function (pi: ExtensionAPI) {
 
     const allBlocks = collectSessionCodeBlocks(ctx.sessionManager.getBranch());
     if (allBlocks.length === 0) {
-      ctx.ui.notify("no code blocks in this session", "info");
+      showToast(
+        "No code blocks",
+        "no code blocks in this session",
+        "info",
+        ctx,
+      );
       return;
     }
 
@@ -449,6 +545,7 @@ export default function (pi: ExtensionAPI) {
       { action: "copy" | "term"; block: SessionCodeBlock } | undefined
     >(
       (tui, theme, keybindings, done) => {
+        activeTui = tui as TuiLike;
         let query = "";
         let selectedIndex = 0;
         let cachedWidth: number | undefined;
@@ -499,7 +596,6 @@ export default function (pi: ExtensionAPI) {
 
             const lines: string[] = [];
 
-            // Top border with title
             const titleText = ` Code Blocks (${filtered.length}/${allBlocks.length}) `;
             const topRuleLen = Math.max(
               0,
@@ -511,7 +607,6 @@ export default function (pi: ExtensionAPI) {
                 theme.fg("borderAccent", `${"─".repeat(topRuleLen)}╮`),
             );
 
-            // Search bar
             const searchLine = query
               ? `${theme.fg("accent", "/")} ${theme.fg("text", query)}`
               : theme.fg(
@@ -527,7 +622,6 @@ export default function (pi: ExtensionAPI) {
                 theme.fg("borderAccent", "┤"),
             );
 
-            // Scrollable list (up to 8 visible items)
             const maxVisible = 8;
             if (filtered.length === 0) {
               lines.push(
@@ -585,7 +679,6 @@ export default function (pi: ExtensionAPI) {
               }
             }
 
-            // Selected block preview (up to 4 lines)
             const active = filtered[selectedIndex];
             if (active) {
               lines.push(
@@ -788,7 +881,8 @@ export default function (pi: ExtensionAPI) {
     );
 
     if (!outcome) return;
-    const label = `#${outcome.block.historyIndex}`;
+    const label =
+      allBlocks.length === 1 ? "" : `#${outcome.block.historyIndex}`;
     if (outcome.action === "term") {
       await stageCodeBlockInHerdr(outcome.block.code, label, ctx);
     } else {
@@ -815,37 +909,40 @@ export default function (pi: ExtensionAPI) {
           };
         }
         const herdrEnabled = Boolean(getHerdrSocketPath());
+        const single = blocks.length === 1;
         return createPillsComponent(
           blocks,
           theme,
           herdrEnabled,
           (action, block) => {
-            const label = `#${block.index}`;
+            const label = single ? "" : `#${block.index}`;
             if (action === "term") {
               void stageCodeBlockInHerdr(block.code, label, activeCtx);
             } else {
               void copyCodeBlock(block.code, label, activeCtx);
             }
           },
+          () => activeTui?.requestRender?.(),
         );
       },
     );
   }
 
   pi.on("session_start", (_event, ctx) => {
-    activeCtx = ctx;
+    activeTui = null;
+    captureTui(ctx);
   });
 
   pi.on("session_tree", (_event, ctx) => {
-    activeCtx = ctx;
+    captureTui(ctx);
   });
 
   pi.on("turn_start", (_event, ctx) => {
-    activeCtx = ctx;
+    captureTui(ctx);
   });
 
   pi.on("turn_end", (event, ctx) => {
-    activeCtx = ctx;
+    captureTui(ctx);
     if (ctx.mode !== "tui") return;
     if (event.message?.role !== "assistant") return;
     const blocks = extractCodeBlocks(extractAssistantText(event.message));
@@ -862,12 +959,13 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_shutdown", () => {
     activeCtx = null;
+    activeTui = null;
   });
 
   pi.registerShortcut("alt+c", {
     description: "Open session code block history",
     handler: async (ctx) => {
-      activeCtx = ctx;
+      captureTui(ctx);
       await openHistoryPicker(ctx);
     },
   });
@@ -876,7 +974,7 @@ export default function (pi: ExtensionAPI) {
     description:
       "Browse session code blocks, copy block N (/codeblocks [N]), or stage in Herdr (/codeblocks term [N])",
     handler: async (args, ctx) => {
-      activeCtx = ctx;
+      captureTui(ctx);
       const tokens = args.trim().split(/\s+/).filter(Boolean);
       if (tokens.length === 0) {
         await openHistoryPicker(ctx);
@@ -887,7 +985,12 @@ export default function (pi: ExtensionAPI) {
         ctx.sessionManager.getBranch(),
       );
       if (allBlocks.length === 0) {
-        if (ctx.hasUI) ctx.ui.notify("no code blocks in this session", "info");
+        showToast(
+          "No code blocks",
+          "no code blocks in this session",
+          "info",
+          ctx,
+        );
         return;
       }
 
@@ -905,10 +1008,11 @@ export default function (pi: ExtensionAPI) {
       }
 
       const target = allBlocks[n - 1];
+      const label = allBlocks.length === 1 ? "" : `#${n}`;
       if (isTerm) {
-        await stageCodeBlockInHerdr(target.code, `#${n}`, ctx);
+        await stageCodeBlockInHerdr(target.code, label, ctx);
       } else {
-        await copyCodeBlock(target.code, `#${n}`, ctx);
+        await copyCodeBlock(target.code, label, ctx);
       }
     },
   });

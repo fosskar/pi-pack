@@ -192,7 +192,15 @@ export default async function (): Promise<void> {
     ],
   );
 
-  // 3. Pill layout wrapping and mouse click hit-testing
+  // 3. Pill layout: single-block omits #1; multi-block numbers #1/#2; click flashes pill
+  const singlePills = createPillsComponent(
+    [extracted[0]],
+    { fg: (_c: string, t: string) => t },
+    true,
+    () => {},
+  );
+  assert.deepEqual(singlePills.render(40), ["  copy   term "]);
+
   const clicked: Array<[string, number]> = [];
   const pills = createPillsComponent(
     extracted,
@@ -207,21 +215,28 @@ export default async function (): Promise<void> {
   assert.equal(narrowLines[1], "  copy #2   term #2 ");
 
   assert.deepEqual(
-    pills.handleMouse({ type: "click", button: "left", x: 3, y: 0 }),
-    { handled: true },
+    pills.handleMouse({ type: "press", button: "left", x: 3, y: 0 }),
+    { handled: true, render: false },
   );
   assert.deepEqual(
-    pills.handleMouse({ type: "click", button: "left", x: 13, y: 0 }),
-    { handled: true },
+    pills.handleMouse({ type: "click", button: "left", x: 3, y: 0 }),
+    { handled: true, render: true },
+  );
+  assert.equal(pills.render(28)[0], "  ✓ copied #1   term #1 ");
+
+  assert.deepEqual(
+    pills.handleMouse({ type: "click", button: "left", x: 17, y: 0 }),
+    { handled: true, render: true },
   );
   assert.deepEqual(
     pills.handleMouse({ type: "click", button: "left", x: 3, y: 1 }),
-    { handled: true },
+    { handled: true, render: true },
   );
   assert.equal(
     pills.handleMouse({ type: "click", button: "right", x: 3, y: 0 }),
     undefined,
   );
+  pills.dispose();
   assert.deepEqual(clicked, [
     ["copy", 1],
     ["term", 1],
@@ -333,6 +348,7 @@ export default async function (): Promise<void> {
     assert.ok(mock.entryRenderers.has("codeblocks"));
 
     const notifications: unknown[] = [];
+    const flashes: string[] = [];
     const ctx = {
       mode: "tui",
       hasUI: true,
@@ -340,6 +356,17 @@ export default async function (): Promise<void> {
       ui: {
         notify: (...args: unknown[]) => notifications.push(args),
         select: async () => undefined,
+        setWidget: (_key: string, content: unknown) => {
+          if (typeof content === "function") {
+            content(
+              {
+                flash: (msg: string) => flashes.push(msg),
+                requestRender: () => {},
+              },
+              { fg: (_c: string, t: string) => t },
+            );
+          }
+        },
       },
     };
 
@@ -354,11 +381,13 @@ export default async function (): Promise<void> {
       stdoutCapture,
       `\x1b]52;c;${Buffer.from("new-second").toString("base64")}\x07`,
     );
+    assert.deepEqual(flashes, ["Copied #2!"]);
 
     receivedFrames.length = 0;
     await mock.commands.get("codeblocks")!.handler("term 1", ctx);
     assert.equal(receivedFrames[0]?.target, "t11");
     assert.equal(receivedFrames[0]?.data, "\x1b[200~new-first\x1b[201~");
+    assert.equal(flashes[1], "Staged #1 -> t11 (fish)");
   } finally {
     process.stdout.write = origWrite;
     if (prevSock === undefined) delete process.env.HC_TERMINAL_SOCKET;
