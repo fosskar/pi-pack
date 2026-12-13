@@ -2,6 +2,8 @@
 
 Compact single-line TUI footer replacing Pi's default footer.
 
+![statusline preview](preview.svg)
+
 ## Layout
 
 - **Left**: model ID + thinking level, 8-step Nerd Font radial context ring (`󰪞`–`󰪥`) + absolute token usage (`120k/1.0M`), and subscription rate-limit usage (`5h 18% 7d 42%`) for `anthropic` and `openai-codex` (cached 5 minutes, polled asynchronously for the active provider).
