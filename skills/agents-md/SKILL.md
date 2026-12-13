@@ -1,37 +1,49 @@
 ---
 name: agents-md
-description: Create or update a repo's AGENTS.md. Use when the user wants an AGENTS.md bootstrapped for a bare repo, or an existing one updated, refreshed, or checked for stale claims.
+description: Create or update a repo's AGENTS.md. Use when the user wants an AGENTS.md bootstrapped for a bare repo, or an existing one updated, tightened, or checked for stale claims.
 ---
 
 # AGENTS.md
 
-Pick the branch by one test: does `AGENTS.md` exist at the repo root?
+Pick the branch by user intent and whether `AGENTS.md` exists at the repo root:
 
-- **No** → [Bootstrap](#bootstrap): generate one from the codebase.
-- **Yes** → [Audit](#audit): verify and patch it. Regenerating an existing file is never an option — hand-maintained rules and recorded decisions cannot be rediscovered from code.
+- **Explicit `bootstrap`** (such as `/skill:agents-md bootstrap` or a request to start fresh) or **no `AGENTS.md`** -> [Bootstrap](#bootstrap): write a fresh lean file from non-inferable repo facts. When bootstrapping over an existing `AGENTS.md`, carry over explicit user decisions and rejections unless the user asks to drop them.
+- **Existing `AGENTS.md` without `bootstrap`** -> [Audit](#audit): verify, trim bloat, and patch surgically. Never silently regenerate an existing file on an audit. Hand-maintained rules and recorded decisions cannot be rediscovered from code.
 
 ## Bootstrap
 
-Launch multiple `explore` agents in parallel scanning different areas (core src, tests, configs/build, scripts/docs), then synthesize findings into one file at the repo root.
+Inspect the repo directly (build manifests, CI workflows, formatter and linter configs, existing `README.md`, and `docs/`). Use parallel reads or subagents if available.
 
-Sections, as applicable: project overview · architecture & data flow · key directories · development commands (build, test, lint, run) · code conventions & patterns · important files · runtime/tooling preferences · testing & QA.
+Every line in root `AGENTS.md` enters every session and dilutes instruction adherence as the file grows. Apply this filter to every candidate line: **would an agent get this wrong without being told, and does it apply to most tasks in this repo?**
+
+Include only non-inferable, high-signal facts:
+
+- **Verification commands**: exact build, test, lint, and format commands with required flags.
+- **Non-standard conventions & constraints**: tooling choices, architecture boundaries, gotchas, or overrides that contradict standard defaults.
+- **Hard boundaries**: files, directories, or commands the agent must never touch or run.
+- **Pointers (progressive disclosure)**: one-line links to existing `docs/<file>` (`read before changing X`) instead of copying their contents.
 
 Directives:
 
-- Concise and practical; written for an AI assistant working in the repo.
-- Concrete examples where they help: commands, paths, naming patterns.
-- Call out architecture and code patterns explicitly.
-- Omit what is obvious from code structure.
-- Match the register of the user's other AGENTS.md files (terse, lowercase headings, no filler).
+- Target under 60 to 100 lines at the repo root.
+- Skip repo overviews, directory tours, and important-files lists unless a path is surprising or non-discoverable.
+- Never duplicate `README.md` or write prose for rules a linter or formatter already enforces. Give the command to run the tool instead.
+- Prefer canonical file pointers over pasted code snippets that drift out of date.
+- For large monorepos or distinct subsystems, keep root `AGENTS.md` as a lean index and place subsystem-specific rules in nested `<subdir>/AGENTS.md` files.
+- Match the register of the user's other `AGENTS.md` files (terse prose, lowercase headings).
 
 ## Audit
 
-The existing file is the **authority**; the repo is the evidence. The job is verification, not authorship.
+The existing file is the **authority**. The repo is the evidence. The job is verification and trimming, not authorship.
 
-1. **Inventory every claim.** Split the file into checkable claims (commands, paths, option names, counts, "no X exists" statements) and **decisions** (rules, preferences, rejections, style mandates). Decisions are not checkable against code — they are the user's law and survive the audit untouched unless the user says otherwise.
-2. **Verify each claim** against the repo — run the command, check the path, eval the option. Launch `explore` agents in parallel for independent areas. Classify: **true** (keep), **stale** (fix to match reality), **dead** (refers to something removed — flag, don't silently delete).
-3. **Note gaps**: load-bearing facts an assistant needs that the file lacks (new subsystems, changed commands). Propose additions in the file's own register and structure — never impose a template, never retitle.
-4. **Patch surgically.** Edit only lines with a verified defect or an accepted gap. Title, structure, ordering, register stay. Rejections and "do not re-suggest" records are sacred: they exist _because_ code cannot express them — removing one is never a fix.
-5. **Report the diff** grouped as fixed / added / flagged-dead, each with its evidence. The user decides on flagged items.
+1. **Inventory every line.** Split the file into checkable claims (commands, paths, option names, counts, absence claims like `no X exists`) and **decisions** (rules, preferences, rejections, style mandates). Decisions represent the user's law and remain unchanged unless the user says otherwise.
+2. **Verify each claim** against the repo by running commands and checking paths or options (in parallel or via subagents if available). Classify each item:
+   - **true**: accurate and non-inferable (keep).
+   - **stale**: contradicts the repo (patch to match reality).
+   - **dead**: refers to something removed (flag instead of deleting silently).
+   - **bloat / inferable**: duplicates `README.md` or restates obvious directory layout, linter-enforced style, or standard defaults (flag for trimming or moving to `docs/` or a nested `AGENTS.md`).
+3. **Note gaps**: non-inferable facts an assistant needs that the file lacks (changed verification commands, new hard boundaries, critical gotchas). Propose additions in the file's own register and structure instead of imposing a template or retitling sections.
+4. **Patch surgically.** Edit only lines with a verified defect or an accepted gap. Title, structure, ordering, and register stay. Rejections and `do not re-suggest` records are sacred because code cannot express them. Removing one is never a fix.
+5. **Report the diff** grouped as fixed / added / flagged-dead / flagged-bloat, each with its evidence. The user decides on flagged items.
 
-Done when every claim in the file is classified true/stale/dead with evidence, every stale claim is patched, and the diff contains no removed or reworded decision.
+Done when every checkable claim is classified with evidence, every stale claim is patched, bloat is flagged for review, and the diff contains no removed or reworded decision.
