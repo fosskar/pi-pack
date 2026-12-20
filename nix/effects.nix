@@ -20,7 +20,7 @@ in
 _args: {
   onSchedule.update-pkgs = {
     when = {
-      hour = 1;
+      hour = 20;
       minute = 0;
     };
     outputs.effects.update-pkgs = mkRepoEffect "update-pkgs" "packages";
@@ -28,7 +28,7 @@ _args: {
 
   onSchedule.update-flake-inputs = {
     when = {
-      hour = 1;
+      hour = 20;
       minute = 30;
     };
     outputs.effects.update-flake-inputs = mkRepoEffect "update-flake-inputs" "flake-inputs";
