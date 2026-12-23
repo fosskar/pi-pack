@@ -154,6 +154,7 @@
             "flake.lock"
             "result"
             "**/result"
+            "skills/socratic-tutor/**"
           ];
 
           settings.formatter = {
