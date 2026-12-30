@@ -14,6 +14,15 @@
 let
   cfg = config.programs.pi-pack;
 
+  agentDir =
+    let
+      configDir = config.programs.pi-coding-agent.configDir or null;
+    in
+    if configDir != null then
+      lib.removePrefix "${config.home.homeDirectory}/" (lib.removeSuffix "/" configDir)
+    else
+      ".pi/agent";
+
   resourceEntries =
     target: source: names:
     lib.listToAttrs (
@@ -74,9 +83,9 @@ in
     );
 
     home.file =
-      resourceEntries ".pi/agent/extensions" (self + "/extensions") cfg.extensions
-      // resourceEntries ".pi/agent/skills" (self + "/skills") cfg.skills
-      // resourceEntries ".pi/agent/prompts" (self + "/prompts") cfg.prompts
-      // resourceEntries ".pi/agent/themes" (self + "/themes") cfg.themes;
+      resourceEntries "${agentDir}/extensions" (self + "/extensions") cfg.extensions
+      // resourceEntries "${agentDir}/skills" (self + "/skills") cfg.skills
+      // resourceEntries "${agentDir}/prompts" (self + "/prompts") cfg.prompts
+      // resourceEntries "${agentDir}/themes" (self + "/themes") cfg.themes;
   };
 }
